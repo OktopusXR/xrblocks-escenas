@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>AUTOPOIESIS XR | XR Blocks compatibility gate</title>
+<title>AUTOPOIESIS XR | Quest 3 VR test v2</title>
 <style>
 html,body{margin:0;background:#0d1114;color:#eee;font:15px system-ui,sans-serif}
 #ui{position:fixed;top:16px;left:16px;z-index:10;padding:18px;max-width:380px;background:#111921e8;border:1px solid #77818a55;border-radius:14px}
@@ -24,8 +24,8 @@ button{background:#d8d5cf;color:#101316;border:0;padding:12px 17px;border-radius
 <div id="ui">
 <h1>AUTOPOIESIS XR</h1>
 <p>Hito 01 · Prueba real del ciclo XR Blocks en Meta Quest 3. La escultura oscura es un marcador de prueba, todavía no el ritual OBSIDIAN.</p>
-<div><button id="enterVR" disabled>Entrar en VR</button><button id="simulator" disabled>Simulador</button></div>
-<p id="diagnostic">Cargando XR Blocks...</p>
+<p>En Quest Browser usa el botón nativo <strong>ENTRAR EN VR</strong> de XR Blocks (abajo de la escena). No uses el simulador para esta prueba.</p>
+<p id="diagnostic">Cargando XR Blocks...</p><p id="support">Comprobando WebXR...</p>
 </div>
 <script type="module">
 import * as THREE from 'three';
@@ -47,7 +47,7 @@ class GateScene extends xb.Script {
     amber.position.set(0.7,2,-1.5);
     this.root.add(amber,new THREE.AmbientLight(0x8298a3,1.1));
     this.add(this.root);
-    log('XR Blocks inicializado. Usa Entrar en VR dentro de Quest Browser.');
+    log('Escena lista. Usa el botón nativo ENTRAR EN VR de XR Blocks.');
   }
   update(time,frame){
     this.time+=Math.min(0.04,1/72);
@@ -59,22 +59,25 @@ class GateScene extends xb.Script {
 }
 async function main(){
   try{
-    const options=new xb.Options().enableXRTransitions();
-    options.xrSessionMode='immersive-vr';
+    const options=new xb.Options().enableVR();
+    options.xrButton.enabled=true;
+    options.xrButton.startText='ENTRAR EN VR';
+    options.xrButton.endText='SALIR DE VR';
+    options.xrButton.invalidText='VR NO DISPONIBLE';
+    options.xrButton.showEnterSimulatorButton=false;
     options.simulator.defaultMode=xb.SimulatorMode.CONTROLLER;
-    options.xrButton.showEnterSimulatorButton=true;
+    const support=document.getElementById('support');
+    if(!navigator.xr){
+      support.textContent='Este navegador no expone WebXR. Abre el enlace en Meta Quest Browser.';
+    }else{
+      try{
+        const supported=await navigator.xr.isSessionSupported('immersive-vr');
+        support.textContent=supported?'WebXR immersive-vr: disponible. Pulsa ENTRAR EN VR.':'WebXR immersive-vr: NO disponible en este navegador.';
+      }catch(err){support.textContent='No se pudo comprobar WebXR: '+String(err);}
+    }
     xb.add(new GateScene());
     await xb.init(options);
-    document.getElementById('enterVR').disabled=false;
-    document.getElementById('enterVR').onclick=()=>{
-      try{xb.core.transition?.toVR({color:0x0d1114}); log('Solicitada transición VR. Completa entrada usando control nativo de XR Blocks.');}
-      catch(e){log('VR: '+e.message)}
-    };
-    document.getElementById('simulator').disabled=false;
-    document.getElementById('simulator').onclick=()=>{
-      try{xb.core.transition?.toSimulator?.(); log('Solicitado simulador. Si no está disponible usa el botón XR Blocks.');}
-      catch(e){log('Simulador: '+e.message)}
-    };
+    log('XR Blocks inicializado. En Quest Browser pulsa el botón nativo ENTRAR EN VR.');
   }catch(e){log('Fallo inicialización XR Blocks: '+e.stack)}
 }
 main();
