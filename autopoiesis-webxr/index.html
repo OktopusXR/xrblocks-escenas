@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Autopoiesis XR — WebXR nativo | Quest 3</title>
+<style>
+:root{color-scheme:dark}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#05070e;font:14px system-ui,Arial;color:#eaf7fa}
+#panel{position:fixed;left:12px;top:12px;z-index:10;background:#07131ddd;border:1px solid #46657988;border-radius:14px;padding:13px;max-width:min(390px,calc(100vw - 48px))}
+h1{font-size:17px;margin:0 0 7px}p{margin:7px 0;line-height:1.4}#state{font-weight:650;color:#b9ecd7}#diag{font-size:11px;color:#d8d5d0;white-space:pre-wrap;word-break:break-word;max-height:115px;overflow:auto}button{background:#243c48;border:1px solid #70979f;color:white;border-radius:8px;padding:8px 10px}#hint{opacity:.8;font-size:12px}#vr-anchor{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:20}#vr-anchor button{position:static!important;transform:none!important}canvas{display:block}
+</style>
+</head>
+<body>
+<div id="panel"><h1>AUTOPOIESIS XR · WEBXR NATIVO</h1>
+<p id="state">Inicializando escena...</p>
+<p id="hint">Prueba independiente Three.js · Meta Quest Browser. Usa el botón ENTRAR EN VR que aparece abajo. Una escultura viva de prueba — todavía no es la obra definitiva.</p>
+<button id="copy" type="button">Copiar diagnóstico</button>
+<pre id="diag"></pre></div>
+<div id="vr-anchor"></div>
+<script type="module">
+const state=document.getElementById('state');
+const diag=document.getElementById('diag');
+const log=(message)=>{const line=String(message);diag.textContent+=(diag.textContent?'\n':'')+line;console.info('[Autopoiesis WebXR]',line)};
+const fail=(message)=>{state.textContent=message;log(message)};
+document.getElementById('copy').addEventListener('click',async()=>{
+try{await navigator.clipboard.writeText(diag.textContent);state.textContent='Diagnóstico copiado.'}
+catch{window.prompt('Copia el diagnóstico:',diag.textContent)}
+});
+window.addEventListener('error',e=>log('Error global: '+e.message));
+window.addEventListener('unhandledrejection',e=>log('Promesa: '+(e.reason?.message||e.reason)));
+log('URL: '+location.href);log('HTTPS/contexto seguro: '+isSecureContext);
+log('WebXR navigator.xr: '+Boolean(navigator.xr));
+try{
+  const THREE=await import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js');
+  const {VRButton}=await import('https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/webxr/VRButton.js');
+  log('Three.js 0.180.0 y VRButton cargados.');
+  const scene=new THREE.Scene();
+  scene.background=new THREE.Color(0x05070e);
+  scene.fog=new THREE.FogExp2(0x05070e,0.025);
+  const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,0.05,100);
+  camera.position.set(0,1.6,0);
+  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  renderer.setSize(innerWidth,innerHeight);
+  renderer.xr.enabled=true;
+  renderer.outputColorSpace=THREE.SRGBColorSpace;
+  document.body.appendChild(renderer.domElement);
+  scene.add(new THREE.HemisphereLight(0xa8d1fb,0x101020,2.0));
+  const glow=new THREE.PointLight(0xe5b685,50,12);glow.position.set(1.2,2.6,-1.2);scene.add(glow);
+  const sculpture=new THREE.Group();
+  sculpture.position.set(0,1.6,-2.4);
+  const geometry=new THREE.IcosahedronGeometry(0.58,5);
+  const position=geometry.attributes.position;
+  const base=new Float32Array(position.array);
+  const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:0x253a46,metalness:0.42,roughness:0.23,flatShading:false,emissive:0x13252d,emissiveIntensity:0.25}));
+  sculpture.add(mesh);
+  const halo=new THREE.Mesh(new THREE.TorusGeometry(.95,.008,6,120),new THREE.MeshBasicMaterial({color:0x71aeaa,transparent:true,opacity:.55}));
+  halo.rotation.x=.4;sculpture.add(halo);
+  scene.add(sculpture);
+  const stars=new THREE.BufferGeometry(),pts=[];
+  for(let i=0;i<160;i++){const a=Math.random()*Math.PI*2,z=-3-Math.random()*13,r=2+Math.random()*8;pts.push(Math.cos(a)*r,Math.sin(a)*r+1.5,z)}
+  stars.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
+  scene.add(new THREE.Points(stars,new THREE.PointsMaterial({color:0x9ac2d4,size:.025,sizeAttenuation:true})));
+  const clock=new THREE.Clock();
+  renderer.setAnimationLoop(()=>{
+    const t=clock.getElapsedTime();
+    for(let i=0;i<position.count;i++){
+      const x=base[i*3],y=base[i*3+1],z=base[i*3+2];
+      const w=1+0.055*Math.sin(t*1.05+x*4+y*3+z*2);
+      position.setXYZ(i,x*w,y*w,z*w);
+    }
+    position.needsUpdate=true;
+    geometry.computeVertexNormals();
+    sculpture.rotation.y=t*.12;
+    sculpture.rotation.x=.07*Math.sin(t*.45);
+    halo.rotation.z=t*.13;
+    renderer.render(scene,camera);
+  });
+  addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+  renderer.xr.addEventListener('sessionstart',()=>{state.textContent='VR ACTIVA · seguimiento inmersivo';log('Sesión immersive-vr iniciada')});
+  renderer.xr.addEventListener('sessionend',()=>{state.textContent='VR finalizada · vista 3D';log('Sesión WebXR finalizada')});
+  const button=VRButton.createButton(renderer);
+  document.getElementById('vr-anchor').appendChild(button);
+  log('VRButton instalado.');
+  if(navigator.xr){
+    try{
+      const supported=await navigator.xr.isSessionSupported('immersive-vr');
+      log('immersive-vr disponible: '+supported);
+      state.textContent=supported?'Escena lista · pulsa ENTRAR EN VR':'Escena 3D lista · VR no disponible en este navegador';
+    }catch(e){fail('No se pudo comprobar immersive-vr: '+e.message)}
+  }else{state.textContent='Escena 3D lista · WebXR no detectado. Abre en Quest Browser.'}
+}catch(e){fail('ERROR de inicialización: '+(e.stack||e.message||e))}
+</script>
+</body></html>
