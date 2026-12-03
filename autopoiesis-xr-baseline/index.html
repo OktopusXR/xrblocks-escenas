@@ -14,7 +14,7 @@ button{background:#fff;color:#111;padding:9px;border:0;border-radius:7px}
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/","xrblocks":"https://cdn.jsdelivr.net/gh/google/xrblocks@build/xrblocks.js","xrblocks/addons/":"https://cdn.jsdelivr.net/gh/google/xrblocks@build/addons/"}}
 </script></head><body>
 <div id="panel">
-<h1>XR Blocks · Quest 3 · Prueba mínima</h1>
+<h1>XR Blocks · Quest 3 · Prueba de modo v2</h1>
 <p id="status">Comprobando soporte WebXR...</p>
 <p>Una esfera visible. Sin manos, simulador ni transiciones: primero validamos la entrada a VR.</p>
 <button id="copy">Copiar diagnóstico</button><pre id="log"></pre>
@@ -25,6 +25,33 @@ const statusbox=document.getElementById('status');
 window.testLog=(s)=>{logbox.textContent+=String(s)+'\n'; console.log('[XR TEST]',s)};
 window.addEventListener('error',e=>window.testLog('Error JS: '+e.message));
 window.addEventListener('unhandledrejection',e=>window.testLog('Error async: '+String(e.reason)));
+if(navigator.xr) {
+ const xr=navigator.xr;
+ const originalSupport=xr.isSessionSupported.bind(xr);
+ xr.isSessionSupported=async function(mode) {
+  try {
+   const result=await originalSupport(mode);
+   testLog('XR API isSessionSupported('+mode+') = '+result);
+   return result;
+  } catch(error) {
+   testLog('XR API isSessionSupported('+mode+') ERROR: '+error.name+' '+error.message);
+   throw error;
+  }
+ };
+ const originalRequest=xr.requestSession.bind(xr);
+ xr.requestSession=async function(mode,init) {
+  testLog('XR API requestSession('+mode+') features='+JSON.stringify(init||{}));
+  try {
+   const session=await originalRequest(mode,init);
+   testLog('XR API sesión creada: '+session.mode);
+   return session;
+  } catch(error) {
+   testLog('XR API requestSession ERROR: '+error.name+' '+error.message);
+   throw error;
+  }
+ };
+}
+
 document.getElementById('copy').onclick=async()=>{try{await navigator.clipboard.writeText(logbox.textContent);statusbox.textContent='Diagnóstico copiado'}catch(e){window.prompt('Copia los datos',logbox.textContent)}};
 (async()=>{
 testLog('HTTPS seguro: '+isSecureContext);
@@ -52,9 +79,11 @@ class Scene extends xb.Script {
  update(){if(this.ball)this.ball.rotation.y+=.008}
 }
 const options=new xb.Options().enableVR();
+options.formFactor='vr';
 options.xrSessionMode='immersive-vr';
 options.xrButton.showEnterSimulatorButton=false;
 options.enableSimulator=false;
+testLog('Configuración XR Blocks: '+options.xrSessionMode+' / factor: '+options.formFactor);
 xb.add(new Scene());
 await xb.init(options);
 testLog('xb.init COMPLETADO');
