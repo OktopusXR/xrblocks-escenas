@@ -1,0 +1,35 @@
+# AUTOPOIESIS XR — COSMO FUNGI
+## Hito 01: XR Blocks en Meta Quest 3
+
+**Estado:** Código inicial subido a GitHub, **todavía no probado físicamente en Meta Quest 3**.
+
+Esta carpeta es un prototipo aislado dentro de la rama `autopoiesis-xr-bootstrap` del repositorio `OktopusXR/xrblocks-escenas`. La rama `main` y el proyecto Atmosphere XR no fueron modificados.
+
+### Objetivo inmediato
+Validar que `xb.init()` crea un ciclo WebXR inmersivo real en Quest Browser sin redirigir a `quest.js` ni instanciar otro `THREE.WebGLRenderer`.
+
+### Referencia auditada
+- Atmosphere: `OktopusXR/atmosphere-xr./xrblocks-v2/main.js` usa `xb.Script`, `xb.Options` y `xb.init()`.
+- `xrblocks-v2/index.html` redirige Quest hacia `quest.html`; esa segunda ruta usa Three.js/WebXR directo. **No copiar esa redirección**.
+- Import map identificado en el proyecto: `three@0.186.0` y `google/xrblocks@build`. El último enlace no está fijado a un commit SHA; fijarlo una vez validado.
+
+### Ejecutar
+Publicar esta carpeta en HTTPS (por ejemplo GitHub Pages sobre la rama de trabajo u otro host estático autorizado). Abrir la URL desde Quest Browser y activar la entrada inmersiva nativa de XR Blocks. El navegador puede exigir gesto explícito de usuario para entrar en VR.
+
+### Checklist real de Quest
+1. Confirmar que carga el módulo `xrblocks` sin errores de red/CORS.
+2. Confirmar ejecución de `xb.init()` y aparición de la escultura oscura.
+3. Confirmar que se ofrece control de entrada VR en Quest Browser.
+4. Entrar a `immersive-vr`, mirar alrededor y observar el objeto tridimensional.
+5. Verificar seguimiento de orientación y control de salir de XR.
+6. Registrar errores, FPS y dispositivo/navegador. No afirmar compatibilidad hasta completar esta prueba.
+
+### Próximos hitos
+1. OBSIDIAN individual: encuentro, aproximación, liberación **simbólica**, apertura, READY.
+2. Coral/Jade/Nácar: morfologías no figurativas orgánico-minerales, procesos autónomos.
+3. Cinco fases colectivas (60s): Presencia, Organización, Transformación, Resonancia, Continuidad.
+4. Sala compartida y smartphone: todos READY antes del inicio programado; dos Quest.
+5. Voz ES/EN, accesibilidad, FPS y QA.
+
+### Filosofía
+Interpretación artística de la autopoiesis de Maturana y Varela: autonomía de los sistemas, continuidad de organización, acoplamiento estructural, observador no central. El cristal no otorga vida ni realiza purificación terapéutica.
