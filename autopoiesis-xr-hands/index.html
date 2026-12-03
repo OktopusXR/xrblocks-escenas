@@ -22,9 +22,9 @@ h1{font-size:16px;margin:0 0 7px}p{margin:5px 0;line-height:1.35;font-size:12px}
 </script>
 </head>
 <body>
-<div id="panel"><h1>AUTOPOIESIS XR · OBJETO + MANOS</h1>
+<div id="panel"><h1>AUTOPOIESIS XR · OBJETO + MANOS · V3</h1>
 <p id="status">Cargando XR Blocks...</p>
-<p>Prueba H01 · esfera orgánica frente a ti y representación de manos mediante XR Blocks. Usa el botón nativo ENTER XR. Deja los controles a un lado para probar hand tracking.</p>
+<p>Prueba H01 · esfera orgánica frente a ti y representación de manos mediante XR Blocks. Usa el botón ENTRAR EN VR (modo inmersivo nativo; sin simulador). Deja los controles a un lado para probar hand tracking.</p>
 <p id="hands">Manos: esperando sesión XR.</p>
 <pre id="log"></pre></div>
 <script type="module">
@@ -75,24 +75,28 @@ class HandsScene extends xb.Script {
 }
 async function main(){
  try{
-  const options=new xb.Options().enableXRTransitions();
+  // Quest Browser: sesión VR directa, sin transiciones ni simulador.
+  const options=new xb.Options().enableVR();
   options.xrSessionMode='immersive-vr';
   options.enableHands();
   options.hands.visualization=true;
   options.hands.visualizeJoints=true;
   options.hands.visualizeMeshes=true;
-  options.controllers.visualization=true;
-  options.xrButton.showEnterSimulatorButton=true;
-  options.simulator.defaultMode=xb.SimulatorMode.CONTROLLER;
+  options.xrButton.enabled=true;
+  options.xrButton.startText='ENTRAR EN VR';
+  options.xrButton.endText='SALIR DE VR';
+  options.xrButton.showEnterSimulatorButton=false;
+  options.enableSimulator=false;
   xb.add(new HandsScene());
   await xb.init(options);
-  xb.core?.transition?.toVR?.({color:0x05070c});
   log('XR Blocks inicializado; entrada XR mediante botón propio.');
   if(navigator.xr) {
-   const available=await navigator.xr.isSessionSupported('immersive-vr');
-   log('immersive-vr disponible: '+available);
-   if(!available) status.textContent='Quest Browser no informa immersive-vr disponible';
-  }
+   try {
+    const available=await navigator.xr.isSessionSupported('immersive-vr');
+    log('immersive-vr disponible: '+available);
+    if(!available) status.textContent='Quest Browser no informa immersive-vr disponible';
+   } catch(error) { log('Error consulta WebXR: '+error.message); }
+  } else { log('navigator.xr no disponible en este navegador'); }
  }catch(e){
   status.textContent='Error de inicio XR Blocks';
   log('FALLO: '+(e.stack||e));
