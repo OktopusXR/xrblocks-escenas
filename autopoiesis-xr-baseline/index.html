@@ -1,92 +1,89 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Autopoiesis XR | Quest XR Blocks Baseline</title>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Autopoiesis XR · Quest 3 · Botón VR propio v3</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/google/xrblocks@main/samples/main.css">
 <style>
-html,body{margin:0;background:#050912;color:#fff;font:14px system-ui}
-#panel{position:fixed;z-index:50;top:10px;left:10px;max-width:min(410px,calc(100vw - 40px));padding:12px;background:#142333e8;border-radius:12px}
-h1{font-size:17px;margin:0 0 6px}p{line-height:1.4}
-pre{font-size:11px;white-space:pre-wrap;word-break:break-word;max-height:150px;overflow:auto}
-button{background:#fff;color:#111;padding:9px;border:0;border-radius:7px}
-#XRButtonWrapper{z-index:100!important;position:fixed!important;bottom:15px!important;right:15px!important}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050912;color:#f1f6ff;font:15px system-ui,sans-serif}
+#panel{position:fixed;z-index:150;top:12px;left:12px;max-width:min(340px,calc(100vw - 48px));padding:13px;background:#142333e8;border:1px solid #54748b;border-radius:12px}
+h1{font-size:17px;margin:0 0 8px}p{line-height:1.4;margin:7px 0}
+#state{font-weight:650;color:#c4efdf}
+#controls{position:fixed;z-index:200;bottom:28px;left:50%;transform:translateX(-50%);display:flex;gap:10px}
+#enter,#exit{background:#d8f8ef;color:#07202b;border:0;border-radius:13px;padding:15px 22px;font-size:17px;font-weight:750;white-space:nowrap}
+#enter:disabled{opacity:.55}
+#exit{display:none}
+#XRButtonWrapper{display:none!important}
 </style>
-<script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/","xrblocks":"https://cdn.jsdelivr.net/gh/google/xrblocks@build/xrblocks.js","xrblocks/addons/":"https://cdn.jsdelivr.net/gh/google/xrblocks@build/addons/"}}
-</script></head><body>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/","xrblocks":"https://cdn.jsdelivr.net/gh/google/xrblocks@build/xrblocks.js","xrblocks/addons/":"https://cdn.jsdelivr.net/gh/google/xrblocks@build/addons/"}}</script>
+</head><body>
 <div id="panel">
-<h1>XR Blocks · Quest 3 · Prueba de modo v2</h1>
-<p id="status">Comprobando soporte WebXR...</p>
-<p>Una esfera visible. Sin manos, simulador ni transiciones: primero validamos la entrada a VR.</p>
-<button id="copy">Copiar diagnóstico</button><pre id="log"></pre>
+<h1>AUTOPOIESIS XR · PRUEBA QUEST 3</h1>
+<p id="state">Cargando escena...</p>
+<p>Busca la esfera turquesa. Pulsa el botón inferior para entrar en VR desde Meta Quest Browser.</p>
 </div>
-<script>
-const logbox=document.getElementById('log');
-const statusbox=document.getElementById('status');
-window.testLog=(s)=>{logbox.textContent+=String(s)+'\n'; console.log('[XR TEST]',s)};
-window.addEventListener('error',e=>window.testLog('Error JS: '+e.message));
-window.addEventListener('unhandledrejection',e=>window.testLog('Error async: '+String(e.reason)));
-if(navigator.xr) {
- const xr=navigator.xr;
- const originalSupport=xr.isSessionSupported.bind(xr);
- xr.isSessionSupported=async function(mode) {
-  try {
-   const result=await originalSupport(mode);
-   testLog('XR API isSessionSupported('+mode+') = '+result);
-   return result;
-  } catch(error) {
-   testLog('XR API isSessionSupported('+mode+') ERROR: '+error.name+' '+error.message);
-   throw error;
-  }
- };
- const originalRequest=xr.requestSession.bind(xr);
- xr.requestSession=async function(mode,init) {
-  testLog('XR API requestSession('+mode+') features='+JSON.stringify(init||{}));
-  try {
-   const session=await originalRequest(mode,init);
-   testLog('XR API sesión creada: '+session.mode);
-   return session;
-  } catch(error) {
-   testLog('XR API requestSession ERROR: '+error.name+' '+error.message);
-   throw error;
-  }
- };
-}
-
-document.getElementById('copy').onclick=async()=>{try{await navigator.clipboard.writeText(logbox.textContent);statusbox.textContent='Diagnóstico copiado'}catch(e){window.prompt('Copia los datos',logbox.textContent)}};
-(async()=>{
-testLog('HTTPS seguro: '+isSecureContext);
-testLog('navigator.xr: '+Boolean(navigator.xr));
-if(!navigator.xr){statusbox.textContent='Sin API WebXR en este navegador';return}
-try{
- const vr=await navigator.xr.isSessionSupported('immersive-vr');
- testLog('Soporte immersive-vr: '+vr);
- statusbox.textContent=vr?'Quest Browser indica soporte VR. Inicializando XR Blocks...':'Quest Browser informa que immersive-vr NO está disponible.';
-}catch(e){testLog('isSessionSupported: '+e.name+' '+e.message);statusbox.textContent='Error consultando soporte VR'}
-})();
-</script>
+<div id="controls"><button id="enter" disabled>ENTRAR EN VR</button><button id="exit">SALIR DE VR</button></div>
 <script type="module">
-try {
-const THREE=await import('three');
-const xb=await import('xrblocks');
-testLog('XR Blocks importado');
-class Scene extends xb.Script {
- init(){
- const ball=new THREE.Mesh(new THREE.IcosahedronGeometry(.38,2),new THREE.MeshStandardMaterial({color:0x45e1ca,roughness:.36}));
- ball.position.set(0,1.6,-1.8);this.add(ball);this.ball=ball;
- this.add(new THREE.HemisphereLight(0xffffff,0x224455,3));
- testLog('Escena creada');
- }
- update(){if(this.ball)this.ball.rotation.y+=.008}
-}
-const options=new xb.Options().enableVR();
-options.formFactor='vr';
-options.xrSessionMode='immersive-vr';
-options.xrButton.showEnterSimulatorButton=false;
-options.enableSimulator=false;
-testLog('Configuración XR Blocks: '+options.xrSessionMode+' / factor: '+options.formFactor);
-xb.add(new Scene());
-await xb.init(options);
-testLog('xb.init COMPLETADO');
-if(navigator.xr && await navigator.xr.isSessionSupported('immersive-vr'))statusbox.textContent='Escena preparada. Pulsa ENTER XR del framework.';
-}catch(e){testLog('FALLO XR BLOCKS: '+(e.stack||e));statusbox.textContent='Error XR Blocks; revisar diagnóstico'}
-</script></body></html>
+const enter=document.getElementById('enter');
+const exit=document.getElementById('exit');
+const state=document.getElementById('state');
+let xrSession=null;
+let xrRenderer=null;
+const say=s=>{state.textContent=s;console.log('[Autopoiesis XR]',s)};
+try{
+  const THREE=await import('three');
+  const xb=await import('xrblocks');
+  class BallScene extends xb.Script {
+    init(){
+      this.ball=new THREE.Mesh(new THREE.IcosahedronGeometry(.38,3),
+       new THREE.MeshStandardMaterial({color:0x41e1c5,roughness:0.28,metalness:0.25}));
+      this.ball.position.set(0,1.6,-1.8);
+      this.add(this.ball);
+      this.add(new THREE.HemisphereLight(0xffffff,0x244466,3));
+    }
+    update(){if(this.ball)this.ball.rotation.y+=.007;}
+  }
+  const options=new xb.Options().enableVR();
+  options.xrSessionMode='immersive-vr';
+  options.xrButton.enabled=false;
+  options.xrButton.showEnterSimulatorButton=false;
+  options.enableSimulator=false;
+  xb.add(new BallScene());
+  await xb.init(options);
+  xrRenderer=xb.core?.renderer||xb.core?.engine?.renderer;
+  if(!xrRenderer?.xr?.setSession)throw new Error('XR Blocks no expone un renderer.xr compatible');
+  xrRenderer.xr.enabled=true;
+  if(!navigator.xr){say('Este navegador no expone WebXR. Abre Meta Quest Browser.');}
+  else {
+    enter.disabled=false;
+    say('Escena lista. Pulsa ENTRAR EN VR.');
+    // La petición de sesión se ejecuta directamente dentro del gesto del usuario.
+    enter.addEventListener('click',()=>{
+      enter.disabled=true;
+      say('Solicitando sesión VR...');
+      navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']})
+       .then(async session=>{
+         xrSession=session;
+         session.addEventListener('end',()=>{
+           xrSession=null;
+           enter.disabled=false;
+           exit.style.display='none';
+           enter.style.display='block';
+           say('VR finalizada. Puedes volver a entrar.');
+         });
+         await xrRenderer.xr.setSession(session);
+         enter.style.display='none';
+         exit.style.display='block';
+         say('VR activa. Mueve la cabeza para ver la esfera.');
+       })
+       .catch(async err=>{
+         say('No se pudo entrar a VR: '+(err?.name||'Error')+' · '+(err?.message||err));
+         if(xrSession){try{await xrSession.end()}catch{}xrSession=null;}
+         enter.disabled=false;
+       });
+    });
+    exit.addEventListener('click',()=>{if(xrSession)xrSession.end().catch(err=>say(String(err)));});
+  }
+}catch(err){say('Error inicializando XR Blocks: '+(err?.message||err));console.error(err);}
+</script>
+</body></html>
