@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AUTOPOIESIS XR — XR Blocks / Objeto + Manos</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/google/xrblocks@main/samples/main.css">
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#05070c;color:#ecf7ff;font-family:system-ui,sans-serif}
+#panel{position:fixed;top:12px;left:12px;z-index:8;background:#0c1725e8;border:1px solid #557b9399;border-radius:12px;padding:12px;width:min(375px,calc(100vw - 48px));pointer-events:none}
+h1{font-size:16px;margin:0 0 7px}p{margin:5px 0;line-height:1.35;font-size:12px}
+#status{color:#a8f0cd;font-weight:700}
+#log{font:11px/1.4 monospace;white-space:pre-wrap;max-height:105px;overflow:hidden;color:#ffcda0}
+#XRButtonWrapper{z-index:100!important;position:fixed!important;bottom:16px!important;right:14px!important}
+</style>
+<script type="importmap">
+{"imports":{
+"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
+"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/",
+"xrblocks":"https://cdn.jsdelivr.net/gh/google/xrblocks@build/xrblocks.js",
+"xrblocks/addons/":"https://cdn.jsdelivr.net/gh/google/xrblocks@build/addons/"
+}}
+</script>
+</head>
+<body>
+<div id="panel"><h1>AUTOPOIESIS XR · OBJETO + MANOS</h1>
+<p id="status">Cargando XR Blocks...</p>
+<p>Prueba H01 · esfera orgánica frente a ti y representación de manos mediante XR Blocks. Usa el botón nativo ENTER XR. Deja los controles a un lado para probar hand tracking.</p>
+<p id="hands">Manos: esperando sesión XR.</p>
+<pre id="log"></pre></div>
+<script type="module">
+import * as THREE from 'three';
+import * as xb from 'xrblocks';
+const status=document.getElementById('status');
+const hands=document.getElementById('hands');
+const logArea=document.getElementById('log');
+let previousInfo='';
+const log=(message)=>{const line=String(message); logArea.textContent=(logArea.textContent+'\n'+line).trim().slice(-1600);console.log('[AUTOP XR]',line)};
+window.addEventListener('error',e=>log('ERROR: '+e.message));
+window.addEventListener('unhandledrejection',e=>log('ASYNC ERROR: '+String(e.reason?.message||e.reason)));
+log('WebXR API: '+Boolean(navigator.xr));
+class HandsScene extends xb.Script {
+ init(){
+  this.t=0;
+  this.root=new THREE.Group();
+  this.root.position.set(0,1.5,-1.8);
+  const geo=new THREE.IcosahedronGeometry(0.34,3);
+  const mat=new THREE.MeshStandardMaterial({color:0x38b9bf,roughness:0.3,metalness:0.28,emissive:0x164f69,emissiveIntensity:0.3});
+  this.object=new THREE.Mesh(geo,mat);
+  this.root.add(this.object);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(0.53,0.013,8,80),new THREE.MeshBasicMaterial({color:0xc7e9f3}));
+  ring.rotation.x=0.47;this.root.add(ring);
+  this.add(this.root);
+  const light=new THREE.PointLight(0xd7ebff,16,4);light.position.set(0.5,2.3,-1.2);
+  this.add(light,new THREE.HemisphereLight(0xb9daff,0x18273c,2));
+  status.textContent='Escena lista · selecciona ENTER XR';
+  log('Escena 3D iniciada.');
+ }
+ update(t,frame){
+  this.t+=0.016;
+  this.object.rotation.y+=0.006;
+  this.object.rotation.x=0.12*Math.sin(this.t*0.6);
+  this.root.position.y=1.5+Math.sin(this.t)*0.04;
+  const renderer=xb.core?.renderer||xb.core?.engine?.renderer;
+  const session=renderer?.xr?.getSession?.();
+  if(session){
+    const inputSources=Array.from(session.inputSources||[]);
+    const left=inputSources.some(s=>s.hand&&s.handedness==='left');
+    const right=inputSources.some(s=>s.hand&&s.handedness==='right');
+    const controllers=inputSources.filter(s=>!s.hand).length;
+    const info='Manos detectadas: izquierda '+(left?'SÍ':'NO')+' · derecha '+(right?'SÍ':'NO')+' · controles: '+controllers;
+    hands.textContent=info;
+    if(info!==previousInfo){previousInfo=info;log(info);}
+  }
+ }
+}
+async function main(){
+ try{
+  const options=new xb.Options().enableXRTransitions();
+  options.xrSessionMode='immersive-vr';
+  options.enableHands();
+  options.hands.visualization=true;
+  options.hands.visualizeJoints=true;
+  options.hands.visualizeMeshes=true;
+  options.input.visualization=true;
+  options.xrButton.showEnterSimulatorButton=true;
+  options.simulator.defaultMode=xb.SimulatorMode.CONTROLLER;
+  xb.add(new HandsScene());
+  await xb.init(options);
+  xb.core?.transition?.toVR?.({color:0x05070c});
+  log('XR Blocks inicializado; entrada XR mediante botón propio.');
+  if(navigator.xr) {
+   const available=await navigator.xr.isSessionSupported('immersive-vr');
+   log('immersive-vr disponible: '+available);
+   if(!available) status.textContent='Quest Browser no informa immersive-vr disponible';
+  }
+ }catch(e){
+  status.textContent='Error de inicio XR Blocks';
+  log('FALLO: '+(e.stack||e));
+ }
+}
+main();
+</script>
+</body></html>
