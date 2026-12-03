@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Autopoiesis XR | Laboratorio</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#05090f;color:#eef5f8;font:16px system-ui,Arial,sans-serif}
+body{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:clamp(15px,4vw,40px);background:radial-gradient(ellipse at 50% 15%,#213142 0%,#09121b 40%,#05090f 80%)}
+main{width:min(910px,100%)}
+header{margin-bottom:27px}
+.kicker{color:#9bb3bd;font-size:12px;letter-spacing:.23em;text-transform:uppercase}
+h1{font-size:clamp(32px,6vw,56px);margin:10px 0 7px;letter-spacing:-.03em}
+.lede{color:#bfcfd8;max-width:680px;line-height:1.6;margin:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+a.card{display:flex;flex-direction:column;min-height:310px;gap:12px;text-decoration:none;color:inherit;border-radius:22px;padding:25px;border:1px solid #50617155;background:#0d1823e8;transition:border-color .18s,transform .18s}
+a.card:focus-visible,a.card:hover{border-color:#b2d6e0;transform:translateY(-2px)}
+.eyebrow{font-size:12px;letter-spacing:.16em;color:#a9bec9;font-weight:700}
+.orb{width:86px;height:86px;border-radius:50%;margin:7px auto 11px;background:radial-gradient(circle at 35% 28%,#adfff0 0%,#40ccb9 35%,#17446a 72%,#091526 100%);box-shadow:0 0 31px #46d9d655}
+.orb.obsidian{background:radial-gradient(circle at 36% 28%,#9d83ab 0%,#4c365b 26%,#171821 61%,#05060c 100%);box-shadow:0 0 33px #a367df44}
+h2{margin:0;font-size:24px}
+.description{color:#cedce2;line-height:1.5;flex:1}
+.action{color:#bff6e9;font-weight:700}
+footer{margin-top:23px;color:#91a7b3;font-size:13px;line-height:1.5}
+</style>
+</head>
+<body><main>
+<header><div class="kicker">OKTOPUS ART STUDIO · META QUEST 3</div>
+<h1>AUTOPOIESIS XR</h1><p class="lede">Laboratorio de experiencias inmersivas. Selecciona una versión para abrirla en Meta Quest Browser. Cada experiencia tiene su propio botón para entrar en realidad virtual.</p></header>
+<section class="grid" aria-label="Versiones disponibles">
+<a class="card" href="../autopoiesis-quest-hands/">
+<div class="eyebrow">HITO 01 · BASE VALIDADA</div><div class="orb" aria-hidden="true"></div>
+<h2>Objeto + Manos</h2><div class="description">Escultura turquesa y seguimiento de ambas manos. Versión técnica cuya entrada en VR y visualización de manos ya se probaron en Quest 3.</div><div class="action">ABRIR HITO 01 →</div></a>
+<a class="card" href="../autopoiesis-obsidian/">
+<div class="eyebrow">HITO 02 · PRUEBA INTERACTIVA</div><div class="orb obsidian" aria-hidden="true"></div>
+<h2>OBSIDIAN</h2><div class="description">Forma oscura de tonos violetas. Reacción al acercar las manos y respuesta visual al contacto. Interacción aún pendiente de validación en el visor.</div><div class="action">ABRIR HITO 02 →</div></a>
+</section>
+<footer>Para cambiar de versión, sal de la sesión VR, utiliza «Volver al menú» en la página y selecciona la siguiente experiencia.</footer>
+</main></body></html>
