@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Autopoiesis XR | Quest XR Blocks Baseline</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/google/xrblocks@main/samples/main.css">
+<style>
+html,body{margin:0;background:#050912;color:#fff;font:14px system-ui}
+#panel{position:fixed;z-index:50;top:10px;left:10px;max-width:min(410px,calc(100vw - 40px));padding:12px;background:#142333e8;border-radius:12px}
+h1{font-size:17px;margin:0 0 6px}p{line-height:1.4}
+pre{font-size:11px;white-space:pre-wrap;word-break:break-word;max-height:150px;overflow:auto}
+button{background:#fff;color:#111;padding:9px;border:0;border-radius:7px}
+#XRButtonWrapper{z-index:100!important;position:fixed!important;bottom:15px!important;right:15px!important}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/","xrblocks":"https://cdn.jsdelivr.net/gh/google/xrblocks@build/xrblocks.js","xrblocks/addons/":"https://cdn.jsdelivr.net/gh/google/xrblocks@build/addons/"}}
+</script></head><body>
+<div id="panel">
+<h1>XR Blocks · Quest 3 · Prueba mínima</h1>
+<p id="status">Comprobando soporte WebXR...</p>
+<p>Una esfera visible. Sin manos, simulador ni transiciones: primero validamos la entrada a VR.</p>
+<button id="copy">Copiar diagnóstico</button><pre id="log"></pre>
+</div>
+<script>
+const logbox=document.getElementById('log');
+const statusbox=document.getElementById('status');
+window.testLog=(s)=>{logbox.textContent+=String(s)+'\n'; console.log('[XR TEST]',s)};
+window.addEventListener('error',e=>window.testLog('Error JS: '+e.message));
+window.addEventListener('unhandledrejection',e=>window.testLog('Error async: '+String(e.reason)));
+document.getElementById('copy').onclick=async()=>{try{await navigator.clipboard.writeText(logbox.textContent);statusbox.textContent='Diagnóstico copiado'}catch(e){window.prompt('Copia los datos',logbox.textContent)}};
+(async()=>{
+testLog('HTTPS seguro: '+isSecureContext);
+testLog('navigator.xr: '+Boolean(navigator.xr));
+if(!navigator.xr){statusbox.textContent='Sin API WebXR en este navegador';return}
+try{
+ const vr=await navigator.xr.isSessionSupported('immersive-vr');
+ testLog('Soporte immersive-vr: '+vr);
+ statusbox.textContent=vr?'Quest Browser indica soporte VR. Inicializando XR Blocks...':'Quest Browser informa que immersive-vr NO está disponible.';
+}catch(e){testLog('isSessionSupported: '+e.name+' '+e.message);statusbox.textContent='Error consultando soporte VR'}
+})();
+</script>
+<script type="module">
+try {
+const THREE=await import('three');
+const xb=await import('xrblocks');
+testLog('XR Blocks importado');
+class Scene extends xb.Script {
+ init(){
+ const ball=new THREE.Mesh(new THREE.IcosahedronGeometry(.38,2),new THREE.MeshStandardMaterial({color:0x45e1ca,roughness:.36}));
+ ball.position.set(0,1.6,-1.8);this.add(ball);this.ball=ball;
+ this.add(new THREE.HemisphereLight(0xffffff,0x224455,3));
+ testLog('Escena creada');
+ }
+ update(){if(this.ball)this.ball.rotation.y+=.008}
+}
+const options=new xb.Options().enableVR();
+options.xrSessionMode='immersive-vr';
+options.xrButton.showEnterSimulatorButton=false;
+options.enableSimulator=false;
+xb.add(new Scene());
+await xb.init(options);
+testLog('xb.init COMPLETADO');
+if(navigator.xr && await navigator.xr.isSessionSupported('immersive-vr'))statusbox.textContent='Escena preparada. Pulsa ENTER XR del framework.';
+}catch(e){testLog('FALLO XR BLOCKS: '+(e.stack||e));statusbox.textContent='Error XR Blocks; revisar diagnóstico'}
+</script></body></html>
