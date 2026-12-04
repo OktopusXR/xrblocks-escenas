@@ -160,3 +160,8 @@ Plan de implementación detallado: [BRIEF.md](./BRIEF.md).
 
 - Revisión `encuentro-membranas-r3`. Tras revisar las imágenes «Ecosistema biológico iridiscente del vacío» y «Storyboard cósmico de Cosmo Fungi», El Encuentro pasa a tres superficies superpuestas con aperturas reales, filamentos y bordes iridiscentes. El vestíbulo conserva los modelos anteriores y `?nacre=baseline` mantiene la vista comparativa.
 - Verificadas sintaxis, posiciones finitas e índices de las tres mallas. Pendiente comprobar revisión pública, composición estereoscópica, orden de transparencias y fluidez en Quest 3.
+
+### 3 dic 2026 · Landing abisal como primera vista
+
+- Revisión `landing-abismo-r5` (`d76b6b09c8cbe5c1c0b0bd0b4e1c4c46a75ac331`). La portada usa tipografía editorial y la misma escena 3D como fondo cuando hay WebGL. El campo de membranas es visible apenas se entra a VR. El usuario pidió centrar la revisión en el landing y posponer la prueba del botón El Encuentro.
+- Sintaxis del módulo verificada. Pendiente confirmar publicación y valorar composición en visor.
