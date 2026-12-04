@@ -110,7 +110,7 @@ canvas.webgl{touch-action:none}
   </div>
   <p id="status" role="status">Cargando la escena y el acceso a VR…</p>
   <div id="about" hidden>Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. El visitante no crea este universo: entra en relación con él.</div>
-  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">autopoesis-bosque-r18.5</span></p>
+  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">autopoesis-bosque-r18.6</span></p>
  </div>
 </main>
 <nav id="previewControls" aria-label="Vista 360°" hidden>
@@ -281,8 +281,10 @@ class CosmoSound {
   if(phase!==this.phase){
    this.phase=phase;
    this.nextGrain=t+.45;
-   const levels={silent:0,menu:.055,encounter:.15,obsidian:.18,fungi:.23,end:0};
+   const levels={silent:0,landing:.072,threshold:.105,menu:.075,encounter:.15,obsidian:.18,fungi:.23,end:0};
    this.bed.gain.setTargetAtTime(levels[phase]||0,t,phase==='end'?1.65:.6);
+   if(phase==='landing')this.play(this.tone,.095,.79,4);
+   if(phase==='threshold')this.play(this.tone,.11,.56,0);
    if(phase==='encounter')this.play(this.tone,.15,.62,4);
    if(phase==='obsidian')this.play(this.strike,.37,1,0);
    if(phase==='fungi'){
@@ -294,11 +296,11 @@ class CosmoSound {
     this.play(this.tone,.09,.55,3,.62);
    }
   }
-  if(t<this.nextGrain||(phase!=='encounter'&&phase!=='fungi'))return;
+  if(t<this.nextGrain||!['landing','encounter','fungi'].includes(phase))return;
   const note=[.67,.89,1,1.19,1.34,1.5,1.78][Math.floor(Math.random()*7)];
   const emitter=1+Math.floor(Math.random()*7);
-  this.play(this.tone,phase==='fungi'?.09+.11*activity:.085,note,emitter);
-  this.nextGrain=t+(phase==='fungi'?1.25-.78*activity:2.64)+Math.random()*.78;
+  this.play(this.tone,phase==='fungi'?.09+.11*activity:phase==='landing'?.052:.085,note,emitter);
+  this.nextGrain=t+(phase==='fungi'?1.25-.78*activity:phase==='landing'?4.9:2.64)+Math.random()*.78;
  }
  stop(){
   this.phase='silent';
@@ -309,6 +311,7 @@ class CosmoSound {
 
 const soundtrack=new CosmoSound();
 let lastAudioPose=-Infinity;
+let enteringVR=false;
 try{soundtrack.enabled=sessionStorage.getItem('autoXR.sound')!=='false'}catch{}
 $('sound').checked=soundtrack.enabled;
 function setSound(enabled){
@@ -318,7 +321,11 @@ function setSound(enabled){
  try{sessionStorage.setItem('autoXR.sound',String(enabled))}catch{}
 }
 $('previewSound').setAttribute('aria-pressed',String(soundtrack.enabled));
-$('sound').addEventListener('change',()=>{if(!$('sound').checked)soundtrack.setEnabled(false);else soundtrack.enabled=true;try{sessionStorage.setItem('autoXR.sound',String(soundtrack.enabled))}catch{};$('previewSound').setAttribute('aria-pressed',String(soundtrack.enabled));});
+$('sound').addEventListener('change',()=>setSound($('sound').checked));
+landing.addEventListener('click',event=>{
+ if(event.target.closest('#sound, #soundLabel, #enter, #previewBtn'))return;
+ soundtrack.wake();
+});
 $('previewSound').addEventListener('click',()=>setSound(!soundtrack.enabled));
 const typefaceReady = Promise.allSettled([
  document.fonts.load('116px "Instrument Serif"'),
@@ -819,7 +826,6 @@ $('previewBtn').addEventListener('click',()=>{
  previewPhase='encounter';previewElapsed=5;landing.hidden=true;previewControls.hidden=false;
 });
 $('closePreview').addEventListener('click',()=>{
- soundtrack.stop();
  previewPhase='menu';previewElapsed=0;landing.hidden=false;previewControls.hidden=true;
 });
 previewControls.addEventListener('click',event=>{
@@ -1007,12 +1013,13 @@ function positionWorld(viewer){
  menuRoot.updateMatrixWorld(true);
 }
 renderer.xr.addEventListener('sessionstart',()=>{
+ enteringVR=false;
 
  landing.hidden=true;document.body.classList.add('invr');
  mode='menu';menuReady=true;menuPlaced=false;pinchHeld=false;
 });
 renderer.xr.addEventListener('sessionend',()=>{
- soundtrack.stop();
+ enteringVR=false;
  forest.position.set(0,0,0);forest.rotation.set(0,0,0);
  subtitlePanel.visible=false;
  session=null;menuReady=false;menuPlaced=false;pinchHeld=false;landing.hidden=false;document.body.classList.remove('invr');enter.disabled=false;mode='menu';
@@ -1031,7 +1038,7 @@ renderer.setAnimationLoop((now,frame)=>{
    encounterMeasured=true;
    const ordered=frameIntervals.slice().sort((a,b)=>a-b);
    if(ordered.length)console.info('[Cosmo Fungi] Entrega de cuadros XR', {
-    revision:'autopoesis-bosque-r18.5', samples:ordered.length,
+    revision:'autopoesis-bosque-r18.6', samples:ordered.length,
     medianMs:ordered[Math.floor(ordered.length*.5)],
     p95Ms:ordered[Math.floor(ordered.length*.95)]
    });
@@ -1105,15 +1112,17 @@ renderer.setAnimationLoop((now,frame)=>{
  }
  if(!isVR){
   camera.rotation.set(previewPitch,previewYaw,0);
-  if(previewPhase!=='menu'&&now-lastAudioPose>45){soundtrack.hear(null,camera);lastAudioPose=now;}
+  if(now-lastAudioPose>45){soundtrack.hear(null,camera);lastAudioPose=now;}
  }
- if(isVR&&menuPlaced||!isVR&&previewPhase!=='menu')soundtrack.update(isVR?mode:previewPhase,isVR?storyTime:previewElapsed,organismActivity.value);
+ const audioPhase=isVR?(menuPlaced?mode:'threshold'):enteringVR?'threshold':previewPhase==='menu'?'landing':previewPhase;
+ soundtrack.update(audioPhase,isVR?storyTime:previewElapsed,organismActivity.value);
  renderer.render(scene,camera);
 });
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 enter.addEventListener('click',async()=>{
  if(!navigator.xr)return;
  soundtrack.wake();
+ enteringVR=true;
  enter.disabled=true;setStatus(t().loading);
  try{
   // The browser gesture must originate the session request; this is the exact
@@ -1125,10 +1134,12 @@ enter.addEventListener('click',async()=>{
   await renderer.xr.setSession(newSession);
  }catch(error){
   if(session){try{await session.end()}catch{}}session=null;enter.disabled=false;
-  soundtrack.stop();
+  enteringVR=false;
   setStatus('WebXR: '+error.name+' — '+error.message);
  }
 });
+// A browser with a previous autoplay grant can begin before a new gesture.
+if(navigator.getAutoplayPolicy?.('audiocontext')==='allowed')soundtrack.wake();
 if(navigator.xr?.requestSession){
  enter.disabled=false;
  setStatus(lang.value==='es'?'Pulsa Entrar para abrir el recorrido en VR.':'Press Enter to open the VR experience.');
