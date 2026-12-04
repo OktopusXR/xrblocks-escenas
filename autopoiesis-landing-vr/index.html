@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0D1114">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600&amp;family=Instrument+Serif&amp;display=swap">
-<title>COSMO FUNGI | AUTOPOIESIS XR</title>
+<title>Autopoesis — Cosmo Fungi</title>
 <style>
 :root{color-scheme:dark;--bg:#0D1114;--pearl:#D8D5CF;--sage:#7E9A7A;--mauve:#A58FA8;--amber:#D7A25C}
 *{box-sizing:border-box}
@@ -76,8 +76,8 @@ h1{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:clamp(
 <body>
 <main id="landing">
  <div class="layout">
-  <div class="eyebrow">AUTOPOIESIS XR · OKTOPUS ART STUDIO</div>
-  <h1>Cosmo Fungi</h1>
+  <div class="eyebrow">COSMO FUNGI · OKTOPUS ART STUDIO</div>
+  <h1>Autopoesis</h1>
   <p class="lede" id="tagline">Un universo que existe antes de nuestra mirada.</p>
   <div class="options">
    <label><span id="langLabel">Idioma</span>
@@ -92,7 +92,7 @@ h1{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:clamp(
   </div>
   <p id="status" role="status">Comprobando compatibilidad WebXR…</p>
   <div id="about" hidden>Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. El visitante no crea este universo: entra en relación con él.</div>
-  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">landing-iridiscencia-r7</span></p>
+  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">landing-autopoesis-r8</span></p>
  </div>
 </main>
 <button id="exitVR">SALIR DE VR</button>
@@ -375,6 +375,119 @@ function createMembraneTexture(){
 }
 
 const membraneTexture=createMembraneTexture();
+const currentTime={value:0};
+const ribbons = [
+ [-.25,.07,-3.0,.35,0xD9A79A],
+ [.15,-.45,-3.7,2.4,0xC7B8D9],
+ [-.02,.62,-4.2,4.1,0x7E9A7A],
+ [.43,.13,-4.6,5.4,0xE3B68B]
+];
+for(const [x,y,z,phase,color] of ribbons){
+ const positions=[],coords=[],indices=[];
+ const segments=76;
+ for(let i=0;i<=segments;i++){
+  const u=i/segments;
+  const taper=Math.sin(Math.PI*u);
+  const arc=u*6.0+phase;
+  const width=(.024+.11*taper)*(.57+.43*Math.sin(arc*1.65)**2);
+  for(const side of [-1,1]){
+   positions.push((u-.5)*5.4,
+    Math.sin(arc)*.59+Math.sin(arc*2.1)*.16+side*width*Math.cos(arc*.8),
+    Math.cos(arc)*.62+side*width*Math.sin(arc*.8));
+   coords.push(u,side*.5+.5);
+  }
+  if(i){
+   const a=2*i-2;
+   indices.push(a,a+1,a+2,a+1,a+3,a+2);
+  }
+ }
+ const geometry=new THREE.BufferGeometry();
+ geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+ geometry.setAttribute('uv',new THREE.Float32BufferAttribute(coords,2));
+ geometry.setIndex(indices);
+ const material=new THREE.ShaderMaterial({
+  uniforms:{time:currentTime,phase:{value:phase},tint:{value:new THREE.Color(color)}},
+  side:THREE.DoubleSide,transparent:true,depthWrite:false,
+  vertexShader:`
+   uniform float time,phase;
+   varying vec2 pathUV;
+   void main(){
+    pathUV=uv;
+    vec3 p=position;
+    p.y+=.055*sin(uv.x*9.0+phase-time*.49);
+    p.z+=.073*cos(uv.x*6.0+phase+time*.31);
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);
+   }
+  `,
+  fragmentShader:`
+   uniform float time,phase;
+   uniform vec3 tint;
+   varying vec2 pathUV;
+   void main(){
+    float across=abs(pathUV.y*2.0-1.0);
+    float tip=smoothstep(0.0,.14,pathUV.x)*(1.0-smoothstep(.83,1.0,pathUV.x));
+    float edge=smoothstep(.61,.98,across);
+    float fade=1.0-smoothstep(.98,1.0,across);
+    float flow=.55+.45*sin(pathUV.x*15.0-phase-time*.62);
+    vec3 glazed=mix(tint,vec3(.81,.68,.56),edge*.41);
+    gl_FragColor=vec4(glazed*(.60+.30*flow),tip*fade*(.085+.22*edge)*(.50+.50*flow));
+    #include <colorspace_fragment>
+   }
+  `
+ });
+ const ribbon=new THREE.Mesh(geometry,material);
+ ribbon.position.set(x,y,z);
+ membraneField.add(ribbon);
+}
+
+const motes=new Float32Array(480*3), moteSeeds=new Float32Array(480);
+let moteState=8039;
+function moteRandom(){
+ moteState=(Math.imul(moteState,1664525)+1013904223)>>>0;
+ return moteState/4294967296;
+}
+for(let i=0;i<moteSeeds.length;i++){
+ const depth=moteRandom();
+ motes[i*3]=(moteRandom()-.5)*(5.0+depth*2.8);
+ motes[i*3+1]=(moteRandom()-.5)*3.5;
+ motes[i*3+2]=-2-depth*5.2;
+ moteSeeds[i]=moteRandom();
+}
+const moteGeometry=new THREE.BufferGeometry();
+moteGeometry.setAttribute('position',new THREE.BufferAttribute(motes,3));
+moteGeometry.setAttribute('seed',new THREE.BufferAttribute(moteSeeds,1));
+const moteMaterial=new THREE.ShaderMaterial({
+ uniforms:{time:currentTime},
+ transparent:true,depthWrite:false,
+ vertexShader:`
+  uniform float time;
+  attribute float seed;
+  varying float brightness,kind;
+  void main(){
+   vec3 p=position;
+   p.x+=sin(time*.18+seed*39.0+position.y)*.19;
+   p.y+=sin(time*.24+seed*53.0+position.x)*.15;
+   p.z+=cos(time*.13+seed*31.0)*.14;
+   vec4 view=modelViewMatrix*vec4(p,1.0);
+   float depth=max(1.0,-view.z);
+   gl_PointSize=clamp((4.2+seed*6.6)/depth,1.0,4.5);
+   brightness=(.52+.48*sin(seed*77.0+time*.76))*clamp(1.5/depth,.14,.75);
+   kind=seed;
+   gl_Position=projectionMatrix*view;
+  }
+ `,
+ fragmentShader:`
+  varying float brightness,kind;
+  void main(){
+   float radius=length(gl_PointCoord-.5)*2.0;
+   float core=1.0-smoothstep(.06,.9,radius);
+   vec3 color=mix(vec3(.78,.57,.39),vec3(.61,.52,.78),kind);
+   gl_FragColor=vec4(color,core*core*brightness*.73);
+   #include <colorspace_fragment>
+  }
+ `
+});
+membraneField.add(new THREE.Points(moteGeometry,moteMaterial));
 const membranes = [
  {phase:.6, position:[-.76,.19,-3.25], rotation:[.18,.43,.29], tint:0xD9A79A},
  {phase:2.4, position:[.82,-.37,-4.00], rotation:[-.25,-.57,-.47], tint:0x8FA986},
@@ -632,7 +745,7 @@ function textPanel(content,w,h,size=52,color='#D8D5CF',background=null){
  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256;
  const ctx=canvas.getContext('2d');if(background){ctx.fillStyle=background;ctx.beginPath();ctx.roundRect(4,4,1016,248,82);ctx.fill();ctx.strokeStyle='#8A8173';ctx.lineWidth=3;ctx.stroke()}
  ctx.fillStyle=color;
- ctx.font=content==='Cosmo Fungi' ? `${size}px "Instrument Serif", Georgia, serif` : `600 ${size}px "DM Sans", system-ui, sans-serif`;
+ ctx.font=content==='Autopoesis' ? `${size}px "Instrument Serif", Georgia, serif` : `600 ${size}px "DM Sans", system-ui, sans-serif`;
  ctx.textAlign='center';ctx.textBaseline='middle';
  const lines=Array.isArray(content)?content:[content];lines.forEach((str,i)=>ctx.fillText(str,512,128+(i-(lines.length-1)/2)*77,960));
  const tx=new THREE.CanvasTexture(canvas);tx.colorSpace=THREE.SRGBColorSpace;
@@ -666,7 +779,8 @@ function rebuildMenu(){
  caption=null;
  const p=t();
  if(mode==='menu'){
-  addLine('Cosmo Fungi',0,.52,1.65,.27,171,'#F0E0D2');
+  addLine('Autopoesis',0,.52,1.65,.27,171,'#F0E0D2');
+  addLine('COSMO FUNGI',0,.33,.74,.09,67,'#EBD1BF');
   addButton('explore',lang.value==='es'?'Entrar al Encuentro   →':'Enter the Encounter   →',0,-.66,1.24,.22);
   addButton('language',lang.value==='es'?'ES · EN':'EN · ES',-.46,-.90,.28,.13);
   addButton('subtitles',p.subsVR+(subs.checked?'ON':'OFF'),0,-.90,.56,.13);
@@ -734,7 +848,7 @@ renderer.setAnimationLoop((now,frame)=>{
    encounterMeasured=true;
    const ordered=frameIntervals.slice().sort((a,b)=>a-b);
    if(ordered.length)console.info('[Cosmo Fungi] Entrega de cuadros XR', {
-    revision:'landing-iridiscencia-r7', samples:ordered.length,
+    revision:'landing-autopoesis-r8', samples:ordered.length,
     medianMs:ordered[Math.floor(ordered.length*.5)],
     p95Ms:ordered[Math.floor(ordered.length*.95)]
    });
@@ -752,6 +866,7 @@ renderer.setAnimationLoop((now,frame)=>{
  if(!isVR)focusDot.visible=false;
  const showMembranes=!isVR || !useBaselineNacre;
  membraneField.visible=showMembranes;
+ currentTime.value=time;
  for(const {group} of mineralForms)group.visible=!showMembranes;
  for(const {mesh,phase,restRoll} of membranes){
   mesh.rotation.z=restRoll+.026*Math.sin(time*.29+phase);
