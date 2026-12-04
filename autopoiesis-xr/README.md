@@ -50,3 +50,9 @@ Archivo `landing.html`, independiente del gate `index.html`. El landing contiene
 **Pendiente de verificación en Quest**: soporte, apariencia y entrada real a VR; el gate no ha sido probado físicamente. El gate aún no consume la preferencia de subtítulos del landing: integrarla cuando se implemente SubtitleOverlay. No afirmar que los subtítulos ya funcionan dentro de XR.
 Flujo objetivo documentado: landing → preflight → El Encuentro → OBSIDIAN (transición breve) → Cosmo Fungi 60 s → cierre/regreso. Multiusuario oculto hasta que haya implementación real.
 Documento maestro V6 consolidado: https://docs.google.com/document/d/1drkUh06vyDgF3v9kJr7q1daN4ECvwzoPl8ehNJRBnWw/edit
+
+
+## Simulador móvil V1 — flujo visual de producción
+Archivo: `mobile-preview.html` en esta rama. Sirve para revisar en un smartphone la secuencia LANDING → EL ENCUENTRO (13 s tentativos) → OBSIDIAN (5 s tentativos) → COSMO FUNGI (60 s) → CIERRE. Tiene subtítulos de borrador ES/EN, botones de avance/regreso, barra de progreso y toque de resonancia ilustrativo; usa solamente HTML/CSS/JS 2D y NO representa XR inmersivo, materiales definitivos, audio ni red.
+Enlace de vista HTTPS de desarrollo (servicio tercero sin garantía formal de disponibilidad): https://raw.githack.com/OktopusXR/xrblocks-escenas/autopoiesis-xr-bootstrap/autopoiesis-xr/mobile-preview.html
+El landing incluye un enlace directo al simulador. El texto del landing y los cues son provisionales y deben ser validados artísticamente. La experiencia XR Blocks real permanece en `index.html` como gate técnico, pendiente de prueba física en Quest.
