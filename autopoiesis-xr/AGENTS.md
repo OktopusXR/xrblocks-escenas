@@ -23,3 +23,13 @@ Conseguir entrada real en VR desde Meta Quest 3 usando XR Blocks. Probar carga, 
 
 ## Entrega por hito
 Explicar archivos modificados, comportamiento, método de prueba, lo que sí se verificó y lo que queda pendiente. Evitar cambios de arquitectura injustificados.
+
+
+## Plan V6 — narrativa audiovisual desde el comienzo
+- Estructura vigente: prólogo **EL ENCUENTRO** → transición breve **OBSIDIAN** → **COSMO FUNGI** (cinco fases, 60 s). **Solo-first**: la obra individual debe funcionar completamente con un Quest; multiusuario es ampliación opcional, nunca bloqueante.
+- **Subtítulos desde el primer prototipo narrativo**: crear un sistema reutilizable de cues/segmentos temporizados por escena, no textos incrustados en mallas ni dependientes de archivos de voz. Idiomas ES/EN con fallback, posibilidad de mostrar/ocultar y contraste/posición adecuados al visor.
+- **Narración más adelante**: mantener cada cue con ID, texto, tiempo de entrada/salida y un identificador de audio opcional; no condicionar transiciones ni duración a disponer de voz grabada.
+- **Diseño sonoro posterior en toda la experiencia**: reservar eventos y buses/canales para atmósferas, transiciones, entidades, interacción y narración. El silencio actual es provisional; el sistema debe operar sin assets de audio.
+- Integrar desde la arquitectura un **NarrativeTimeline** que entregue cues a **SubtitleOverlay** y, cuando existan archivos, a **VoiceTrack** y **Soundscape** mediante interfaces independientes. Evitar temporizadores duplicados y mantener el reloj común de 60 s.
+- Durante EL ENCUENTRO, subtítulos breves y contemplativos; OBSIDIAN no monopoliza narración ni duración; en COSMO FUNGI los textos se alinean con Presencia, Organización, Transformación, Resonancia y Continuidad.
+- Primera entrega: overlay legible en desktop/Quest con 2–3 cues ES/EN de prueba; el contenido final de locución y su grabación vendrán después. Mantener modo sin audio completo.
