@@ -150,3 +150,8 @@ Plan de implementación detallado: [BRIEF.md](./BRIEF.md).
 
 - Revisión visible `encuentro-15s-r1`, commit `dc74c73d3c554d6c3475a2b8ae381330a3e909a0`. Pase de 15 s con Nácar como foco gradual. Se construyó una malla propia de siete láminas, con estrías y color por vértice. El parámetro `?nacre=baseline` abre la silueta anterior para una comparación en la misma escena. La malla nueva es procedural; la variante GLB sigue pendiente.
 - La consola publica mediana y p95 de intervalos entre cuadros al completar el pase. La lectura es de entrega de cuadros, sin atribuir tiempos a CPU o GPU. Pendiente confirmar la revisión pública y evaluar en Meta Quest 3.
+
+### 3 dic 2026 · Flujo Blender → GLB → WebXR
+
+- Revisión visible `encuentro-nacar-glb-r2`. Nácar se exportó desde Blender con estratos de espesor real, color por vértice y capa satinada. Se integró con GLTFLoader y se conserva la pieza procedural de r1 para A/B con `?nacre=baseline` y como respaldo de carga.
+- El generador y el proceso están en [PRODUCCION_3D.md](./PRODUCCION_3D.md). Validada la estructura GLB y la sintaxis JS. Pendientes despliegue y prueba de lectura y rendimiento en Quest 3.

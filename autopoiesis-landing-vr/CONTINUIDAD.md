@@ -28,6 +28,10 @@ Guion y storyboard siguen en la carpeta original de Google Drive: https://drive.
 - **Alcance de obra:** El Encuentro → OBSIDIAN breve → COSMO FUNGI 60 s. Modo SOLO es MVP; multiusuario opcional. La transición OBSIDIAN no debe dominar el landing. Paleta en BRIEF.md.
 - **Pendiente inmediato:** verificar la rama que publica GitHub Pages y probar en Quest 3 el candidato: entrada VR → skybox → manos → menú espacial → interacción objeto → salida. Corregir problemas manteniendo intacta la base funcional.
 
+## Producción de esculturas
+
+La revisión `encuentro-nacar-glb-r2` incorpora Nácar desde Blender con GLTFLoader. El procedimiento para repetir y comparar el trabajo con Coral y Jade está en [PRODUCCION_3D.md](./PRODUCCION_3D.md). La primera prueba pendiente es confirmar la revisión publicada, comparar Nácar contra `?nacre=baseline` y registrar el resultado en Quest 3.
+
 ## Operación entre dispositivos / entornos
 
 ### ChatGPT en app móvil o Chrome

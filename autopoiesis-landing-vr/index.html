@@ -59,7 +59,7 @@ body.invr #exitVR{display:none}
   </div>
   <p id="status" role="status">Comprobando compatibilidad WebXR…</p>
   <div id="about" hidden>Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. El visitante no crea este universo: entra en relación con él.</div>
-  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">encuentro-15s-r1</span></p>
+  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">encuentro-nacar-glb-r2</span></p>
  </div>
 </main>
 <button id="exitVR">SALIR DE VR</button>
@@ -304,7 +304,7 @@ const mineralForms = [
   shells.setMatrixAt(layerIndex,transform.matrix);
  });
  shells.instanceMatrix.needsUpdate=true;
- if(index===2 && !useBaselineNacre){
+ if(index===2){
   group.add(createNacreSculpture(material));
   geometry.dispose();
  }else{
@@ -313,6 +313,41 @@ const mineralForms = [
  group.position.set(...shape.position);
  encounterWorld.add(group);
  return {group, material, baseY:shape.position[1], period:shape.period};
+});
+const nacreReady = useBaselineNacre ? Promise.resolve() : (async () => {
+ const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
+ const fallback=mineralForms[2];
+ const {scene:model}=await new GLTFLoader().loadAsync('./assets/nacar-r2.glb');
+ const materials=new Set();
+ model.traverse(node=>{
+  if(!node.isMesh)return;
+  const surfaces=Array.isArray(node.material)?node.material:[node.material];
+  for(const surface of surfaces){
+   surface.envMap=mineralEnvironment;
+   surface.envMapIntensity=.68;
+   surface.emissive.set(0xA58FA8);
+   surface.emissiveIntensity=.035;
+   materials.add(surface);
+  }
+ });
+ if(materials.size!==1)throw new Error('Nácar requiere un material.');
+ model.rotation.set(.08,-.34,-.12);
+ model.scale.setScalar(.92);
+ const previousMeshes=fallback.group.children.slice();
+ fallback.group.add(model);
+ fallback.material=materials.values().next().value;
+ for(const previous of previousMeshes){
+  fallback.group.remove(previous);
+  previous.traverse(node=>{
+   if(node.isMesh){
+    node.geometry.dispose();
+    node.material.dispose();
+   }
+  });
+ }
+})().catch(error=>{
+ $('revision').textContent+=' · Nácar procedural';
+ console.warn('[Cosmo Fungi] Se conserva Nácar procedural:',error);
 });
 keyLight.position.set(-.85,1.05,-1.45);
 fillLight.position.set(1.5,-.16,-4.6);
@@ -452,7 +487,7 @@ renderer.setAnimationLoop((now,frame)=>{
    encounterMeasured=true;
    const ordered=frameIntervals.slice().sort((a,b)=>a-b);
    if(ordered.length)console.info('[Cosmo Fungi] Entrega de cuadros XR', {
-    revision:'encuentro-15s-r1', samples:ordered.length,
+    revision:'encuentro-nacar-glb-r2', samples:ordered.length,
     medianMs:ordered[Math.floor(ordered.length*.5)],
     p95Ms:ordered[Math.floor(ordered.length*.95)]
    });
@@ -550,6 +585,7 @@ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updat
 if(!navigator.xr){setStatus(t().unsupported)}
 else try{
  const ok=await navigator.xr.isSessionSupported('immersive-vr');
+ if(ok)await nacreReady;
  enter.disabled=!ok;setStatus(ok?t().ready:t().unsupported);
 }catch(error){setStatus('WebXR: '+error.message)}
 enter.addEventListener('click',async()=>{
