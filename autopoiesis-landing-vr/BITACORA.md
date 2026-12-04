@@ -145,3 +145,8 @@ Plan de implementación detallado: [BRIEF.md](./BRIEF.md).
 
 - La URL pública fue comprobada con la revisión anterior, que Ricardo percibió demasiado similar a la previa. En `cbbe2c78e1216f8e1a74803ea6f9ddf12cfed827`, el título pasa arriba y los controles abajo para liberar el centro a la tríada. La luz de entrada ya muestra la materialidad de las piezas antes de El Encuentro. La interacción cercana queda abajo a la derecha.
 - Sintaxis verificada. Pendiente confirmar publicación y presentación en Quest 3.
+
+### 3 dic 2026 · Pase de arte de El Encuentro
+
+- Revisión visible `encuentro-15s-r1`, commit `dc74c73d3c554d6c3475a2b8ae381330a3e909a0`. Pase de 15 s con Nácar como foco gradual. Se construyó una malla propia de siete láminas, con estrías y color por vértice. El parámetro `?nacre=baseline` abre la silueta anterior para una comparación en la misma escena. La malla nueva es procedural; la variante GLB sigue pendiente.
+- La consola publica mediana y p95 de intervalos entre cuadros al completar el pase. La lectura es de entrega de cuadros, sin atribuir tiempos a CPU o GPU. Pendiente confirmar la revisión pública y evaluar en Meta Quest 3.
