@@ -109,7 +109,7 @@ canvas.webgl{touch-action:none}
   </div>
   <p id="status" role="status">Cargando la escena y el acceso a VR…</p>
   <div id="about" hidden>Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. El visitante no crea este universo: entra en relación con él.</div>
-  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">autopoesis-bosque-r18.2</span></p>
+  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">autopoesis-bosque-r18.3</span></p>
  </div>
 </main>
 <nav id="previewControls" aria-label="Vista 360°" hidden>
@@ -126,7 +126,7 @@ const copy={
  en:{tagline:'A universe that exists before our gaze.',enter:'ENTER THE EXPERIENCE',about:'ABOUT THE WORK',lab:'VR LAB',language:'Language',subtitles:'Subtitles',ready:'Ready for Meta Quest 3. Enter the VR vestibule.',unsupported:'Immersive VR is not available here. Open in Meta Quest Browser.',loading:'Preparing immersive experience…',aboutText:'An immersive experience of speculative nature, inspired by the autopoiesis of Humberto Maturana and Francisco Varela. The visitor does not create this universe: they enter into relationship with it.',menuTitle:'COSMO FUNGI',menuSubtitle:'A universe that exists before our gaze.',explore:'EXPLORE THE ENCOUNTER',languageVR:'LANGUAGE: ',subsVR:'SUBTITLES: ',exit:'EXIT VR',hint:'Approach the object with your hand · Select with a pinch or controller',encounter:'This world was already here.',encounter2:'Its existence does not depend on our gaze.',back:'BACK TO MENU'}
 };
 try{lang.value=sessionStorage.getItem('autoXR.language')||'es';subs.checked=sessionStorage.getItem('autoXR.subtitles')!=='false'}catch{}
-let mode='menu',session=null,vrReady=false,menuReady=false,menuRoot,menuButtons=[],renderer,camera,scene,backButton,caption,handFactory;
+let mode='menu',session=null,vrReady=false,menuReady=false,menuRoot,menuButtons=[],renderer,camera,scene,backButton,handFactory;
 const encounterDuration=12;
 const obsidianDuration=5;
 const fungiDuration=60;
@@ -640,7 +640,6 @@ function addButton(action,label,x,y,width,height){
 }
 function rebuildMenu(){
  clearMenu();
- caption=null;
  const p=t();
  if(mode==='menu'){
   addLine('Autopoesis',0,.36,1.58,.24,164,'#F0E0D2');
@@ -671,6 +670,59 @@ function selectAction(action){
  if(action==='subtitles'){subs.checked=!subs.checked;refreshDOM()}
  if(action==='exit')session?.end().catch(console.warn);
 }
+const subtitleCanvas=document.createElement('canvas');
+subtitleCanvas.width=1024;subtitleCanvas.height=190;
+const subtitleContext=subtitleCanvas.getContext('2d');
+const subtitleTexture=new THREE.CanvasTexture(subtitleCanvas);
+subtitleTexture.colorSpace=THREE.SRGBColorSpace;
+const subtitlePanel=new THREE.Mesh(new THREE.PlaneGeometry(1.43,.265),new THREE.MeshBasicMaterial({
+ map:subtitleTexture,transparent:true,depthTest:false,depthWrite:false,toneMapped:false
+}));
+subtitlePanel.renderOrder=12;
+subtitlePanel.visible=false;
+scene.add(subtitlePanel);
+const subtitlePosition=new THREE.Vector3(),subtitleOrientation=new THREE.Quaternion();
+let subtitlePhrase='';
+function paintSubtitle(phrase){
+ const ctx=subtitleContext;
+ ctx.clearRect(0,0,1024,190);
+ ctx.font='600 57px system-ui, sans-serif';
+ const lines=[''];
+ for(const word of phrase.split(' ')){
+  const last=lines.length-1;
+  const candidate=lines[last]?lines[last]+' '+word:word;
+  if(lines[last]&&ctx.measureText(candidate).width>886)lines.push(word);
+  else lines[last]=candidate;
+ }
+ const w=Math.ceil(Math.max(...lines.map(line=>ctx.measureText(line).width)))+86;
+ const h=lines.length===1?96:158;
+ ctx.fillStyle='rgba(16, 12, 28, 0.92)';
+ ctx.beginPath();
+ if(typeof ctx.roundRect==='function')ctx.roundRect((1024-w)/2,(190-h)/2,w,h,23);
+ else ctx.rect((1024-w)/2,(190-h)/2,w,h);
+ ctx.fill();
+ ctx.fillStyle='#fffaf4';ctx.textAlign='center';ctx.textBaseline='middle';
+ lines.forEach((line,index)=>ctx.fillText(line,512,97+(index-(lines.length-1)/2)*66));
+ subtitleTexture.needsUpdate=true;
+}
+function updateSubtitles(viewer,elapsed){
+ const phrase=mode==='encounter'&&subs.checked&&viewer
+  ? elapsed<5?t().encounter:elapsed<10?t().encounter2:''
+  : '';
+ subtitlePanel.visible=Boolean(phrase);
+ if(!phrase)return;
+ if(phrase!==subtitlePhrase){
+  paintSubtitle(phrase);
+  subtitlePhrase=phrase;
+ }
+ const {position,orientation}=viewer.transform;
+ subtitleOrientation.set(orientation.x,orientation.y,orientation.z,orientation.w);
+ subtitlePosition.set(0,-.405,-1.68).applyQuaternion(subtitleOrientation);
+ subtitlePanel.position.set(position.x,position.y,position.z).add(subtitlePosition);
+ subtitlePanel.quaternion.copy(subtitleOrientation);
+ const cueTime=elapsed%5;
+ subtitlePanel.material.opacity=Math.min(1,cueTime/.22,(5-cueTime)/.28);
+}
 function positionWorld(viewer){
  const {position,orientation}=viewer.transform;
  pos.set(position.x,position.y,position.z);
@@ -693,6 +745,7 @@ renderer.xr.addEventListener('sessionstart',()=>{
 });
 renderer.xr.addEventListener('sessionend',()=>{
  forest.position.set(0,0,0);forest.rotation.set(0,0,0);
+ subtitlePanel.visible=false;
  session=null;menuReady=false;menuPlaced=false;pinchHeld=false;landing.hidden=false;document.body.classList.remove('invr');enter.disabled=false;mode='menu';
 });
 exitVR.addEventListener('click',()=>session?.end());
@@ -709,7 +762,7 @@ renderer.setAnimationLoop((now,frame)=>{
    encounterMeasured=true;
    const ordered=frameIntervals.slice().sort((a,b)=>a-b);
    if(ordered.length)console.info('[Cosmo Fungi] Entrega de cuadros XR', {
-    revision:'autopoesis-bosque-r18.2', samples:ordered.length,
+    revision:'autopoesis-bosque-r18.3', samples:ordered.length,
     medianMs:ordered[Math.floor(ordered.length*.5)],
     p95Ms:ordered[Math.floor(ordered.length*.95)]
    });
@@ -728,9 +781,8 @@ renderer.setAnimationLoop((now,frame)=>{
  if(!isVR)focusDot.visible=false;
  if(isVR){
   const reference=renderer.xr.getReferenceSpace(),sources=session?.inputSources||[];
-  if(!menuPlaced && frame && reference){
-   const viewer=frame.getViewerPose(reference);
-   if(viewer){
+  const viewer=frame&&reference&&(mode==='encounter'||!menuPlaced)?frame.getViewerPose(reference):null;
+  if(!menuPlaced && viewer){
     positionWorld(viewer);
     menuPlaced=true;
     mode='encounter';
@@ -738,7 +790,6 @@ renderer.setAnimationLoop((now,frame)=>{
     encounterMeasured=false;
     frameIntervals.length=0;
     rebuildMenu();
-   }
   }
   let pointedHit;
   for(const source of sources){
@@ -780,20 +831,7 @@ renderer.setAnimationLoop((now,frame)=>{
    button.material.color.setScalar(THREE.MathUtils.damp(button.material.color.r,lighting,14,dt));
   }
   pinchHeld=anyPinching;
-  if(mode==='encounter' && subs.checked){
-   // Cues displayed as spatial captions; always derived from the same scene time.
-   if(!caption) {
-    caption=textPanel('',2.1,.16,41);caption.position.set(0,-.58,.03);menuRoot.add(caption);
-   }
-   const elapsed=encounterTime;
-   const phrase=elapsed<5?t().encounter:elapsed<10?t().encounter2:'';
-   if(caption.userData.message!==phrase){
-    menuRoot.remove(caption);caption.geometry.dispose();caption.material.map.dispose();caption.material.dispose();
-    caption=textPanel(phrase,2.1,.16,37);caption.position.set(0,-.57,.03);menuRoot.add(caption);caption.userData.message=phrase;
-   }
-   const cueTime = elapsed % 5;
-   caption.material.opacity = phrase ? Math.min(1,cueTime/.35,(5-cueTime)/.35) : 0;
-  }else if(caption){menuRoot.remove(caption);caption.geometry.dispose();caption.material.map.dispose();caption.material.dispose();caption=null}
+  updateSubtitles(viewer,encounterTime);
  }
  if(!isVR)camera.rotation.set(previewPitch,previewYaw,0);
  renderer.render(scene,camera);
