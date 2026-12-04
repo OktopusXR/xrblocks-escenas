@@ -130,3 +130,8 @@ Plan de implementación detallado: [BRIEF.md](./BRIEF.md).
 
 - En `bf52ca463b5e0ba24b8d574a68ff4a0dc806e404` se refinó la lectura de los estratos minerales, el contraste tipográfico, la iluminación gradual de El Encuentro y el fundido de subtítulos. Se reutilizan dos luces de escena para esa transición.
 - Sintaxis del módulo verificada. La valoración de acabado y fluidez sigue pendiente en Quest 3, con la revisión publicada.
+
+### 3 dic 2026 · Rediseño de menú y siluetas del vestíbulo
+
+- En `64522051a9d56e1d24e5194adb200116faff6571` el menú pasa a tipografía suspendida, una acción principal y controles secundarios en línea. Coral, Jade y Nácar se componen de grupos de cavidades, planos y capas con siluetas diferenciadas según la guía escrita del storyboard. Las capas se agrupan por entidad para limitar las llamadas de dibujo.
+- Verificada la sintaxis. Pendiente comprobar la revisión publicada y evaluar fidelidad, lectura y estabilidad en Quest 3.
