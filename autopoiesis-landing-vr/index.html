@@ -59,7 +59,7 @@ body.invr #exitVR{display:none}
   </div>
   <p id="status" role="status">Comprobando compatibilidad WebXR…</p>
   <div id="about" hidden>Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. El visitante no crea este universo: entra en relación con él.</div>
-  <p class="foot">META QUEST 3 · WEBXR · EXPERIENCIA INDIVIDUAL EN DESARROLLO</p>
+  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">encuentro-15s-r1</span></p>
  </div>
 </main>
 <button id="exitVR">SALIR DE VR</button>
@@ -72,7 +72,11 @@ const copy={
 };
 try{lang.value=sessionStorage.getItem('autoXR.language')||'es';subs.checked=sessionStorage.getItem('autoXR.subtitles')!=='false'}catch{}
 let mode='menu',session=null,vrReady=false,menuReady=false,menuRoot,menuButtons=[],sculpture,sculptureGroup,renderer,camera,scene,backButton,caption,handFactory;
+const encounterDuration=15;
+const useBaselineNacre=new URLSearchParams(location.search).get('nacre')==='baseline';
 let sceneReveal=0;
+const frameIntervals=[];
+let encounterMeasured=false;
 let lastSelection=0,wasNear=false,impulse=0,proximity=0,touched=0,activeHands=0,encounterStart=0,menuPlaced=false,pinchHeld=false;
 const clockSource={elapsed:0,prior:0};
 const setStatus=(message)=>{status.textContent=message;console.info('[Cosmo Fungi]',message)};
@@ -191,6 +195,51 @@ function mineralShell({ profile, outer, inner, lobes, twist, folds, facets = 0 }
  return geometry;
 }
 
+function createNacreSculpture(material) {
+ const group = new THREE.Group();
+ const positions = [], colors = [], indices = [];
+ const rings = 46, spans = 20;
+ const dark = new THREE.Color('#63566e');
+ const pearl = new THREE.Color('#e3d4bf');
+ const edge = new THREE.Color('#c7b8d9');
+ const color = new THREE.Color();
+ for (let layer=0;layer<7;layer++) {
+  const offset=positions.length/3;
+  const phase=layer*.52;
+  for(let i=0;i<=rings;i++) {
+   const u=i/rings;
+   const sweep=-1.25+u*3.8+phase*.45;
+   const wave=Math.sin(Math.PI*u);
+   for(let j=0;j<=spans;j++) {
+    const v=j/spans;
+    const rib=Math.sin(u*35+v*7+layer*.7);
+    const radius=(.21+(.55+layer*.030)*v)*(.64+.36*wave);
+    positions.push(
+     Math.cos(sweep)*radius+.17*u-layer*.041,
+     (u-.47)*1.48+.11*Math.sin(sweep*1.8)+.18*v*v+.022*rib,
+     Math.sin(sweep)*radius*.68+layer*.057+.13*v*v
+    );
+    color.copy(dark).lerp(pearl,.34+.38*v+.13*rib);
+    color.lerp(edge,v**9*.60);
+    colors.push(color.r,color.g,color.b);
+    if(i===rings||j===spans)continue;
+    const a=offset+i*(spans+1)+j;
+    const b=a+spans+1;
+    indices.push(a,b,a+1,b,b+1,a+1);
+   }
+  }
+ }
+ const geometry=new THREE.BufferGeometry();
+ geometry.setIndex(indices);
+ geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+ geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+ geometry.computeVertexNormals();
+ const sculpture=new THREE.Mesh(geometry,material);
+ sculpture.rotation.set(.10,-.60,-.13);
+ group.add(sculpture);
+ return group;
+}
+
 const mineralForms = [
  {
   // Coral: broad folds with a smaller recessed cavity.
@@ -255,7 +304,12 @@ const mineralForms = [
   shells.setMatrixAt(layerIndex,transform.matrix);
  });
  shells.instanceMatrix.needsUpdate=true;
- group.add(shells);
+ if(index===2 && !useBaselineNacre){
+  group.add(createNacreSculpture(material));
+  geometry.dispose();
+ }else{
+  group.add(shells);
+ }
  group.position.set(...shape.position);
  encounterWorld.add(group);
  return {group, material, baseY:shape.position[1], period:shape.period};
@@ -342,7 +396,10 @@ function rebuildMenu(){
 }
 function selectAction(action){
  const now=performance.now();if(now-lastSelection<650)return;lastSelection=now;
- if(action==='explore'){mode='encounter';encounterStart=performance.now();rebuildMenu()}
+ if(action==='explore'){
+  mode='encounter';encounterStart=performance.now();
+  encounterMeasured=false;frameIntervals.length=0;rebuildMenu();
+ }
  if(action==='back'){mode='menu';rebuildMenu()}
  if(action==='language'){lang.value=lang.value==='es'?'en':'es';refreshDOM()}
  if(action==='subtitles'){subs.checked=!subs.checked;refreshDOM()}
@@ -377,7 +434,8 @@ renderer.xr.addEventListener('sessionend',()=>{
 exitVR.addEventListener('click',()=>session?.end());
 let previous=performance.now();
 renderer.setAnimationLoop((now,frame)=>{
- const dt=Math.min((now-previous)/1000,.05);previous=now;const time=now*.001;
+ const frameInterval=now-previous;
+ const dt=Math.max(0,Math.min(frameInterval/1000,.05));previous=now;const time=now*.001;
  skyMat.uniforms.uTime.value=time;
  mineralForms.forEach(({group,material,baseY,period},index) => {
   const phase = time / period * Math.PI * 2 + index * 1.7;
@@ -386,10 +444,27 @@ renderer.setAnimationLoop((now,frame)=>{
   group.scale.setScalar(1 + Math.sin(phase) * .023);
   material.emissiveIntensity = .035 + (Math.sin(phase) + 1) * .025;
  });
- const revealTarget = mode === 'encounter' ? THREE.MathUtils.smoothstep((now-encounterStart)/1000,0,4) : 0;
+ const encounterTime=mode==='encounter'?Math.max(0,Math.min(encounterDuration,(now-encounterStart)/1000)):0;
+ if(mode==='encounter' && !encounterMeasured && frameInterval>0){
+  if(encounterTime<encounterDuration){
+   frameIntervals.push(frameInterval);
+  }else{
+   encounterMeasured=true;
+   const ordered=frameIntervals.slice().sort((a,b)=>a-b);
+   if(ordered.length)console.info('[Cosmo Fungi] Entrega de cuadros XR', {
+    revision:'encuentro-15s-r1', samples:ordered.length,
+    medianMs:ordered[Math.floor(ordered.length*.5)],
+    p95Ms:ordered[Math.floor(ordered.length*.95)]
+   });
+  }
+ }
+ const revealTarget=THREE.MathUtils.smoothstep(encounterTime,2,9);
  sceneReveal = THREE.MathUtils.damp(sceneReveal,revealTarget,3,dt);
  keyLight.intensity = 24 + 12 * sceneReveal;
  fillLight.intensity = 14 + 8 * sceneReveal;
+ mineralForms[2].material.envMapIntensity=.68+.52*sceneReveal;
+ mineralForms[0].material.envMapIntensity=.70-.25*sceneReveal;
+ mineralForms[1].material.envMapIntensity=.70-.25*sceneReveal;
  const isVR=renderer.xr.isPresenting;
  menuRoot.visible=isVR;
  encounterWorld.visible=isVR;
@@ -459,7 +534,7 @@ renderer.setAnimationLoop((now,frame)=>{
    if(!caption) {
     caption=textPanel('',2.1,.16,41);caption.position.set(0,-.58,.03);menuRoot.add(caption);
    }
-   const elapsed=(now-encounterStart)/1000;
+   const elapsed=encounterTime;
    const phrase=elapsed<5?t().encounter:elapsed<10?t().encounter2:'';
    if(caption.userData.message!==phrase){
     menuRoot.remove(caption);caption.geometry.dispose();caption.material.map.dispose();caption.material.dispose();
