@@ -135,3 +135,16 @@ for elev in (0,.28):
         if not touch and area>=8: areas.append(area)
     print('VIEW',elev,deg,len(mask),sorted(areas,reverse=True))
 ```
+
+## 4 de diciembre · Barrido de inclinación de Jade
+
+Cambié solo el último valor de la tercera tupla de estratos (tilt, radianes), con la misma semilla, remallado y conjunto de 16 proyecciones que en el ensayo previo. Para repetir, sustituir 0.8 por 0.4, 1.1 o 1.35 en esa tupla y ejecutar el generador con el ensayo de rayos.
+
+| Inclinación | Componentes | Triángulos | Vistas con abertura | Suma de píxeles de aberturas |
+|---|---:|---:|---:|---:|
+| 0,40 | 1 | 14.264 | 13/16 | 3.377 |
+| 0,80 (base) | 1 | 14.000 | 13/16 | 3.973 |
+| 1,10 | 1 | 13.840 | 13/16 | 4.270 |
+| 1,35 | 2 | — | — | — |
+
+A 1,10 se obtuvieron 7,5 % más píxeles de abertura sumados que en la base, con 160 triángulos menos. Las mismas tres direcciones siguen cerradas. A 1,35 el control de conectividad detuvo el candidato antes de exportar. Los píxeles son una métrica geométrica de pantalla ortográfica, no un juicio de forma final ni una medida de coste en Quest. Para el A/B visual, comparar 0,80 y 1,10. Para investigar aperturas laterales, cambiar el eje de un estrato o agregar una abertura oblicua y evaluar cobertura angular antes de maximizar el área acumulada. Este barrido es una búsqueda paramétrica determinista. Sin entrenamiento, inferencia ni optimización bayesiana.
