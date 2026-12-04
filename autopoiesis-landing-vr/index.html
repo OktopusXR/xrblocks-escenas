@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0D1114">
+<title>COSMO FUNGI | AUTOPOIESIS XR</title>
+<style>
+:root{color-scheme:dark;--bg:#0D1114;--pearl:#D8D5CF;--sage:#7E9A7A;--mauve:#A58FA8;--amber:#D7A25C}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--pearl);font:16px/1.5 system-ui,Arial,sans-serif}
+canvas.webgl{display:block;position:fixed;inset:0;z-index:0}
+#landing{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:clamp(20px,5vw,60px);background:radial-gradient(ellipse at 62% 35%,#33313a 0%,#1a2220 37%,#0D1114 82%)}
+#landing[hidden]{display:none}
+.layout{width:min(940px,100%);position:relative}
+.eyebrow{letter-spacing:.23em;font-weight:650;font-size:12px;color:#C7B8D9}
+h1{font-size:clamp(48px,10vw,114px);font-weight:650;letter-spacing:-.055em;line-height:1.02;margin:16px 0 14px}
+.lede{font-size:clamp(18px,2.5vw,27px);max-width:620px;color:#E9E3DD;margin:0 0 32px}
+.actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+button,.link{font:inherit;cursor:pointer;border-radius:12px;padding:13px 21px;border:1px solid #a7a8a099;background:transparent;color:#f3eee7;touch-action:manipulation}
+button.primary{background:#D8D5CF;color:#0D1114;border-color:#D8D5CF;font-weight:700}
+button:disabled{opacity:.55;cursor:not-allowed}
+button:focus-visible,a:focus-visible{outline:3px solid #D7A25C;outline-offset:3px}
+.options{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:27px 0 17px;color:#D8D5CF}
+.options label{display:flex;gap:9px;align-items:center}
+.options select{font:inherit;border-radius:8px;padding:8px;background:#1d2324;color:#e9e3dd;border:1px solid #858a89}
+.options input{width:18px;height:18px;accent-color:#7E9A7A}
+#status{font-size:13px;color:#e9cfaa;min-height:22px;margin:11px 0}
+.foot{font-size:12px;color:#abb3ae;letter-spacing:.05em;margin-top:21px}
+a{color:#d2d9d7}
+#about{margin-top:18px;padding:17px 20px;max-width:670px;background:#151d1cee;border:1px solid #67726766;border-radius:12px;color:#d1d7d1}
+#about[hidden]{display:none}
+#exitVR{display:none;position:fixed;bottom:10px;left:10px;z-index:20;font-size:12px;padding:8px 12px;background:#20272a;color:#f2efec}
+body.invr #exitVR{display:none}
+@media(max-height:600px){.layout{max-height:94vh;overflow-y:auto}h1{font-size:clamp(36px,8vh,65px);margin:9px 0}.lede{margin-bottom:15px}}
+</style>
+<script type="importmap">{"imports":{
+"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
+"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"
+}}</script>
+</head>
+<body>
+<main id="landing">
+ <div class="layout">
+  <div class="eyebrow">AUTOPOIESIS XR · OKTOPUS ART STUDIO</div>
+  <h1>COSMO FUNGI</h1>
+  <p class="lede" id="tagline">Un universo que existe antes de nuestra mirada.</p>
+  <div class="options">
+   <label><span id="langLabel">Idioma</span>
+    <select id="lang"><option value="es">Español</option><option value="en">English</option></select>
+   </label>
+   <label><input id="subs" type="checkbox" checked><span id="subsLabel">Subtítulos</span></label>
+  </div>
+  <div class="actions">
+   <button id="enter" class="primary" disabled>ENTRAR A LA EXPERIENCIA</button>
+   <button id="aboutBtn">SOBRE LA OBRA</button>
+   <a id="lab" href="../autopoiesis-menu/">LABORATORIO VR</a>
+  </div>
+  <p id="status" role="status">Comprobando compatibilidad WebXR…</p>
+  <div id="about" hidden>Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. El visitante no crea este universo: entra en relación con él.</div>
+  <p class="foot">META QUEST 3 · WEBXR · EXPERIENCIA INDIVIDUAL EN DESARROLLO</p>
+ </div>
+</main>
+<button id="exitVR">SALIR DE VR</button>
+<script type="module">
+const $=id=>document.getElementById(id);
+const enter=$('enter'),landing=$('landing'),status=$('status'),lang=$('lang'),subs=$('subs'),exitVR=$('exitVR');
+const copy={
+ es:{tagline:'Un universo que existe antes de nuestra mirada.',enter:'ENTRAR A LA EXPERIENCIA',about:'SOBRE LA OBRA',lab:'LABORATORIO VR',language:'Idioma',subtitles:'Subtítulos',ready:'Listo para Meta Quest 3. Entra para ver el vestíbulo VR.',unsupported:'Este navegador no permite VR inmersiva. Prueba en Meta Quest Browser.',loading:'Preparando experiencia inmersiva…',aboutText:'Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. El visitante no crea este universo: entra en relación con él.',menuTitle:'COSMO FUNGI',menuSubtitle:'Un universo que existe antes de nuestra mirada.',explore:'EXPLORAR EL ENCUENTRO',languageVR:'IDIOMA: ',subsVR:'SUBTÍTULOS: ',exit:'SALIR DE VR',hint:'Acerca la mano al elemento · Selecciona con el índice o el controlador',encounter:'Este mundo ya estaba aquí.',encounter2:'Su existencia no depende de nuestra mirada.',back:'VOLVER AL MENÚ'},
+ en:{tagline:'A universe that exists before our gaze.',enter:'ENTER THE EXPERIENCE',about:'ABOUT THE WORK',lab:'VR LAB',language:'Language',subtitles:'Subtitles',ready:'Ready for Meta Quest 3. Enter the VR vestibule.',unsupported:'Immersive VR is not available here. Open in Meta Quest Browser.',loading:'Preparing immersive experience…',aboutText:'An immersive experience of speculative nature, inspired by the autopoiesis of Humberto Maturana and Francisco Varela. The visitor does not create this universe: they enter into relationship with it.',menuTitle:'COSMO FUNGI',menuSubtitle:'A universe that exists before our gaze.',explore:'EXPLORE THE ENCOUNTER',languageVR:'LANGUAGE: ',subsVR:'SUBTITLES: ',exit:'EXIT VR',hint:'Approach the object with your hand · Select with index finger or controller',encounter:'This world was already here.',encounter2:'Its existence does not depend on our gaze.',back:'BACK TO MENU'}
+};
+try{lang.value=sessionStorage.getItem('autoXR.language')||'es';subs.checked=sessionStorage.getItem('autoXR.subtitles')!=='false'}catch{}
+let mode='menu',session=null,vrReady=false,menuReady=false,menuRoot,menuButtons=[],sculpture,sculptureGroup,renderer,camera,scene,backButton,caption,handFactory;
+let lastSelection=0,wasNear=false,impulse=0,proximity=0,touched=0,activeHands=0,encounterStart=0;
+const clockSource={elapsed:0,prior:0};
+const setStatus=(message)=>{status.textContent=message;console.info('[Cosmo Fungi]',message)};
+function t(){return copy[lang.value]}
+function savePrefs(){try{sessionStorage.setItem('autoXR.language',lang.value);sessionStorage.setItem('autoXR.subtitles',String(subs.checked))}catch{}}
+function refreshDOM(){
+ $('tagline').textContent=t().tagline;enter.textContent=t().enter;$('aboutBtn').textContent=t().about;
+ $('lab').textContent=t().lab;$('langLabel').textContent=t().language;$('subsLabel').textContent=t().subtitles;
+ $('about').textContent=t().aboutText;exitVR.textContent=t().exit;
+ savePrefs();if(menuReady)rebuildMenu();
+}
+$('aboutBtn').addEventListener('click',()=>{$('about').hidden=!$('about').hidden});
+lang.addEventListener('change',refreshDOM);subs.addEventListener('change',refreshDOM);
+refreshDOM();
+const THREE=await import('three');
+const {XRHandModelFactory}=await import('three/addons/webxr/XRHandModelFactory.js');
+scene=new THREE.Scene();scene.background=new THREE.Color('#0D1114');
+camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.02,110);camera.position.set(0,1.6,0);
+renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.xr.enabled=true;renderer.xr.setFramebufferScaleFactor(.82);renderer.setPixelRatio(Math.min(devicePixelRatio,1));renderer.setSize(innerWidth,innerHeight);
+renderer.domElement.className='webgl';document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xD8D5CF,0x333b34,1.6));
+const keyLight=new THREE.PointLight(0xD7A25C,14,5);keyLight.position.set(-.9,2.3,-1.5);scene.add(keyLight);
+const fillLight=new THREE.PointLight(0xA58FA8,10,5);fillLight.position.set(1.4,1.4,-2);scene.add(fillLight);
+// A 3D inverted skydome, not a flat background image. Slow directional gradients,
+// restrained ambient veils; no stars, planets or artificial horizon.
+const skyMat=new THREE.ShaderMaterial({
+ side:THREE.BackSide,depthWrite:false,
+ uniforms:{uTime:{value:0}},
+ vertexShader:'varying vec3 vDir; void main(){vDir=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+ fragmentShader:`
+ precision mediump float;
+ varying vec3 vDir;uniform float uTime;
+ float hash(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,38.719)))*43758.5453);}
+ float noise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
+ return mix(mix(mix(hash(i),hash(i+vec3(1.,0.,0.)),f.x),mix(hash(i+vec3(0.,1.,0.)),hash(i+vec3(1.,1.,0.)),f.x),f.y),mix(mix(hash(i+vec3(0.,0.,1.)),hash(i+vec3(1.,0.,1.)),f.x),mix(hash(i+vec3(0.,1.,1.)),hash(i+vec3(1.,1.,1.)),f.x),f.y),f.z);}
+ void main(){
+ vec3 d=normalize(vDir);
+ float n=noise(d*4.0+vec3(uTime*.005,0.,0.));
+ float n2=noise(d*9.0+vec3(0.,uTime*.004,0.));
+ vec3 col=vec3(.051,.067,.078);
+ col=mix(col,vec3(.19,.21,.18),smoothstep(.54,.82,n)*.42);
+ col=mix(col,vec3(.24,.19,.24),smoothstep(.56,.83,n2)*.38);
+ col+=vec3(.11,.085,.075)*pow(max(0.,1.-abs(d.y+.20)),3.)*(n*.4);
+ gl_FragColor=vec4(col,1.);
+ }`
+});
+const sky=new THREE.Mesh(new THREE.SphereGeometry(65,48,24),skyMat);sky.frustumCulled=false;scene.add(sky);
+const ambientForms=[];
+for(const [x,y,z,col,size] of [[-2.6,1.7,-4.4,0xC98D72,.65],[2.45,1.2,-4.9,0x7E9A7A,.75],[.3,2.8,-5.5,0xC7B8D9,.65]]){
+ const mesh=new THREE.Mesh(new THREE.DodecahedronGeometry(size,2),new THREE.MeshStandardMaterial({color:col,roughness:.78,metalness:.08,flatShading:true,transparent:true,opacity:.38,depthWrite:false}));
+ mesh.position.set(x,y,z);scene.add(mesh);ambientForms.push(mesh);
+}
+sculptureGroup=new THREE.Group();scene.add(sculptureGroup);
+const sculptMat=new THREE.MeshStandardMaterial({color:0xA58FA8,roughness:.38,metalness:.18,flatShading:true,emissive:0x342639,emissiveIntensity:.2});
+const geo=new THREE.IcosahedronGeometry(.29,3);sculpture=new THREE.Mesh(geo,sculptMat);sculptureGroup.add(sculpture);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(.43,.008,6,64),new THREE.MeshBasicMaterial({color:0xD7A25C,transparent:true,opacity:.35}));ring.rotation.x=.56;sculptureGroup.add(ring);
+const innerLight=new THREE.PointLight(0xD7A25C,0,1.8);sculptureGroup.add(innerLight);
+menuRoot=new THREE.Group();scene.add(menuRoot);
+const raycaster=new THREE.Raycaster(),tempVec=new THREE.Vector3(),pos=new THREE.Vector3(),orient=new THREE.Quaternion(),horizontal=new THREE.Vector3(),localTip=new THREE.Vector3();
+let controllers=[],trackedHands=[];
+handFactory=new XRHandModelFactory();
+for(let i=0;i<2;i++){
+ const hand=renderer.xr.getHand(i);hand.add(handFactory.createHandModel(hand,'spheres'));scene.add(hand);trackedHands.push(hand);
+ const controller=renderer.xr.getController(i);scene.add(controller);controllers.push(controller);
+ controller.addEventListener('selectstart',()=>{
+  if(!renderer.xr.isPresenting)return;
+  tempVec.setFromMatrixPosition(controller.matrixWorld);
+  const direction=new THREE.Vector3(0,0,-1).applyQuaternion(controller.getWorldQuaternion(new THREE.Quaternion()));
+  raycaster.set(tempVec,direction);
+  const hits=raycaster.intersectObjects(menuButtons.map(x=>x.mesh),false);
+  if(hits.length)selectAction(hits[0].object.userData.action);
+ });
+}
+function textPanel(content,w,h,size=52,color='#D8D5CF',background=null){
+ const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256;
+ const ctx=canvas.getContext('2d');if(background){ctx.fillStyle=background;ctx.fillRect(0,0,1024,256)}
+ ctx.fillStyle=color;ctx.font='600 '+size+'px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+ const lines=Array.isArray(content)?content:[content];lines.forEach((str,i)=>ctx.fillText(str,512,128+(i-(lines.length-1)/2)*77,960));
+ const tx=new THREE.CanvasTexture(canvas);tx.colorSpace=THREE.SRGBColorSpace;
+ return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,side:THREE.DoubleSide}));
+}
+function clearMenu(){
+ for(const o of [...menuRoot.children]){
+  o.traverse(n=>{if(n.isMesh){n.geometry.dispose();if(n.material?.map)n.material.map.dispose();n.material?.dispose?.()}});
+  menuRoot.remove(o);
+ }
+ menuButtons=[];
+}
+function addLine(label,y,w=.95){
+ const m=textPanel(label,w,.20,38);m.position.set(-.49,y,0);menuRoot.add(m);
+}
+function addButton(action,label,y){
+ const m=textPanel(label,1.38,.225,38,'#0D1114','#D8D5CF');
+ m.position.set(-.49,y,.012);m.userData.action=action;menuRoot.add(m);
+ menuButtons.push({mesh:m,action});return m;
+}
+function rebuildMenu(){
+ clearMenu();let p=t();
+ if(mode==='menu'){
+  addLine('AUTOPOIESIS XR',.54,1.65);
+  addLine(p.menuTitle,.32,1.65);
+  addLine(p.menuSubtitle,.12,1.85);
+  addButton('explore',p.explore,-.19);
+  addButton('language',p.languageVR+lang.value.toUpperCase(),-.47);
+  addButton('subtitles',p.subsVR+(subs.checked?'ON':'OFF'),-.75);
+  addButton('exit',p.exit,-1.03);
+ }else{
+  addLine('EL ENCUENTRO',.35,1.6);
+  addLine(p.hint,.07,2.05);
+  addButton('back',p.back,-.90);
+  addButton('exit',p.exit,-1.17);
+ }
+}
+function selectAction(action){
+ const now=performance.now();if(now-lastSelection<650)return;lastSelection=now;
+ if(action==='explore'){mode='encounter';encounterStart=performance.now();rebuildMenu()}
+ if(action==='back'){mode='menu';rebuildMenu()}
+ if(action==='language'){lang.value=lang.value==='es'?'en':'es';refreshDOM()}
+ if(action==='subtitles'){subs.checked=!subs.checked;refreshDOM()}
+ if(action==='exit')session?.end().catch(console.warn);
+}
+function positionWorld(){
+ const xrCamera=renderer.xr.getCamera(camera);
+ xrCamera.updateMatrixWorld(true);
+ xrCamera.getWorldPosition(pos);
+ xrCamera.getWorldQuaternion(orient);
+ horizontal.set(0,0,-1).applyQuaternion(orient);horizontal.y=0;
+ if(horizontal.lengthSq()<.01)horizontal.set(0,0,-1);horizontal.normalize();
+ const yaw=Math.atan2(-horizontal.x,-horizontal.z);
+ menuRoot.position.copy(pos).addScaledVector(horizontal,1.85);
+ menuRoot.position.y=pos.y-.12;
+ menuRoot.rotation.set(0,yaw,0);
+ sculptureGroup.position.copy(pos).addScaledVector(horizontal,1.37);
+ sculptureGroup.position.y=pos.y+.33;
+}
+renderer.xr.addEventListener('sessionstart',()=>{
+ landing.hidden=true;document.body.classList.add('invr');mode='menu';rebuildMenu();menuReady=true;vrReady=true;positionWorld();setStatus(t().ready)
+});
+renderer.xr.addEventListener('sessionend',()=>{
+ session=null;menuReady=false;landing.hidden=false;document.body.classList.remove('invr');enter.disabled=false;mode='menu';
+});
+exitVR.addEventListener('click',()=>session?.end());
+let previous=performance.now();
+renderer.setAnimationLoop((now,frame)=>{
+ const dt=Math.min((now-previous)/1000,.05);previous=now;const time=now*.001;
+ skyMat.uniforms.uTime.value=time;
+ ambientForms.forEach((m,i)=>{m.rotation.y+=dt*(.09+i*.035);m.rotation.x+=dt*.035;m.position.y+=Math.sin(time*.45+i)*dt*.025});
+ const isVR=renderer.xr.isPresenting;
+ menuRoot.visible=isVR;
+ sculptureGroup.visible=isVR;
+ if(isVR){
+  sky.position.copy(renderer.xr.getCamera(camera).getWorldPosition(tempVec));
+  const reference=renderer.xr.getReferenceSpace(),sources=session?.inputSources||[];
+  let minDistance=Infinity;activeHands=0;
+  if(frame&&reference){
+   for(const source of sources){
+    if(!source.hand)continue;activeHands++;
+    for(const jointName of ['index-finger-tip','thumb-tip']){
+     const joint=source.hand.get(jointName);if(!joint)continue;
+     const pose=frame.getJointPose(joint,reference);if(!pose)continue;
+     const pp=pose.transform.position;
+     localTip.set(pp.x,pp.y,pp.z);
+     minDistance=Math.min(minDistance,localTip.distanceTo(sculptureGroup.position));
+     // Touch a menu panel with the index fingertip; 3D transforms keep it head-facing.
+     if(jointName==='index-finger-tip'){
+      for(const btn of menuButtons){
+       btn.mesh.worldToLocal(tempVec.copy(localTip));
+       const halfW=.69,halfH=.1125;
+       if(Math.abs(tempVec.x)<halfW && Math.abs(tempVec.y)<halfH && Math.abs(tempVec.z)<.095){
+        selectAction(btn.action);break;
+       }
+      }
+     }
+    }
+   }
+  }
+  const approach=Number.isFinite(minDistance)?THREE.MathUtils.clamp((.83-minDistance)/.43,0,1):0;
+  proximity=THREE.MathUtils.damp(proximity,approach,5,dt);
+  const isTouch=minDistance<.34;
+  if(isTouch&&!wasNear)impulse=1;
+  wasNear=isTouch;
+  impulse=Math.max(0,impulse-dt*.85);
+  touched=THREE.MathUtils.damp(touched,isTouch?1:0,9,dt);
+  sculpture.scale.setScalar(1+Math.sin(time*1.6)*.025+proximity*.13+impulse*.21);
+  sculpture.rotation.y+=dt*(.15+proximity*.35);
+  sculptMat.emissiveIntensity=.20+proximity*.6+touched*.4+impulse*.5;
+  innerLight.intensity=proximity*7+impulse*10;
+  ring.rotation.z+=dt*.14;
+  ring.material.opacity=.25+proximity*.5+impulse*.18;
+  if(mode==='encounter' && subs.checked){
+   // Cues displayed as spatial captions; always derived from the same scene time.
+   if(!caption) {
+    caption=textPanel('',2.1,.16,41);caption.position.set(0,-.58,.03);menuRoot.add(caption);
+   }
+   const elapsed=(now-encounterStart)/1000;
+   const phrase=elapsed<5?t().encounter:elapsed<10?t().encounter2:'';
+   if(caption.userData.message!==phrase){
+    menuRoot.remove(caption);caption.geometry.dispose();caption.material.map.dispose();caption.material.dispose();
+    caption=textPanel(phrase,2.1,.16,37);caption.position.set(0,-.57,.03);menuRoot.add(caption);caption.userData.message=phrase;
+   }
+  }else if(caption){menuRoot.remove(caption);caption.geometry.dispose();caption.material.map.dispose();caption.material.dispose();caption=null}
+ }
+ renderer.render(scene,camera);
+});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+if(!navigator.xr){setStatus(t().unsupported)}
+else try{
+ const ok=await navigator.xr.isSessionSupported('immersive-vr');
+ enter.disabled=!ok;setStatus(ok?t().ready:t().unsupported);
+}catch(error){setStatus('WebXR: '+error.message)}
+enter.addEventListener('click',async()=>{
+ if(!navigator.xr)return;
+ enter.disabled=true;setStatus(t().loading);
+ try{
+  // The browser gesture must originate the session request; this is the exact
+  // pattern already validated by the user's Quest 3 baseline.
+  const newSession=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','hand-tracking']});
+  session=newSession;
+  await renderer.xr.setSession(newSession);
+ }catch(error){
+  setStatus('WebXR: '+error.name+' — '+error.message);
+  if(session){try{await session.end()}catch{}}session=null;enter.disabled=false;
+ }
+});
+</script>
+</body>
+</html>
