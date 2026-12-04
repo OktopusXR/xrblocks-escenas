@@ -77,3 +77,61 @@ o.data.calc_loop_triangles()
 print('RESULT', components, chi, len(o.data.loop_triangles))
 bpy.ops.export_scene.gltf(filepath='/tmp/autopoiesis-pore.glb',export_format='GLB',use_selection=True)
 ```
+
+## 4 de diciembre · Legibilidad de las cavidades de Jade
+
+Regeneré el GLB reproduciblemente. Medí la proyección ortográfica de la malla con rayos BVH sobre una cuadrícula 128 × 128 de 3 × 3 unidades, cada 45° en azimut y en dos inclinaciones (horizontal y aproximadamente 16°). Conté regiones de fondo de al menos ocho píxeles completamente rodeadas por la silueta, con conectividad de cuatro vecinos. La prueba mide aperturas proyectadas; por sí sola no mide composición VR, detalle material ni fluidez.
+
+En 13 de 16 vistas apareció al menos una abertura. Las vistas horizontales de 90° y 270° y la inclinada de 90° no mostraron cavidades dentro de ese umbral. La vista horizontal 0° presenta tres aberturas (223, 151 y 132 píxeles), frente a dos menores a 45° (53 y 34). La preferencia de encuadre depende de la orientación inicial, aunque el objeto se sitúe en un flanco. Para mejorar la lectura en giro se puede cambiar el ángulo de uno de los estratos, repetir este ensayo y elegir por apertura mínima aceptable junto con vista artística. Este vector de métricas reproducibles sirve para acotar una búsqueda de parámetros antes de incorporar embeddings u optimización bayesiana.
+
+Formato de salida: inclinación como componente del vector, azimut, píxeles de silueta y áreas encerradas.
+
+```text
+VIEW 0 0 3215 [223, 151, 132]
+VIEW 0 45 2626 [53, 34]
+VIEW 0 90 1366 []
+VIEW 0 135 2577 [197, 80, 57]
+VIEW 0 180 3215 [223, 151, 132]
+VIEW 0 225 2626 [53, 34]
+VIEW 0 270 1366 []
+VIEW 0 315 2577 [197, 80, 57]
+VIEW 0.28 0 3119 [232, 53]
+VIEW 0.28 45 2375 [80, 9]
+VIEW 0.28 90 1661 []
+VIEW 0.28 135 2662 [341, 123]
+VIEW 0.28 180 3218 [482, 168, 31]
+VIEW 0.28 225 2658 [279, 98]
+VIEW 0.28 270 1650 [31]
+VIEW 0.28 315 2495 [173, 19]
+```
+
+Añadir al generador anterior para reproducir el ensayo geométrico.
+
+```python
+from mathutils.bvhtree import BVHTree
+from collections import deque
+tree=BVHTree.FromObject(o,bpy.context.evaluated_depsgraph_get())
+size=128
+for elev in (0,.28):
+ for deg in (0,45,90,135,180,225,270,315):
+    a=math.radians(deg)
+    forward=Vector((math.sin(a),math.cos(a),elev)).normalized()
+    right=forward.cross(Vector((0,0,1))).normalized()
+    up=right.cross(forward).normalized()
+    mask=set()
+    for y in range(size):
+        for x in range(size):
+            origin=-4*forward+((x+.5)/size-.5)*3*right+((y+.5)/size-.5)*3*up+Vector((0,0,.18))
+            if tree.ray_cast(origin,forward,8)[0] is not None: mask.add((x,y))
+    empty={(x,y) for y in range(size) for x in range(size)}-mask
+    areas=[]
+    while empty:
+        start=empty.pop();queue=deque([start]);area=0;touch=False
+        while queue:
+            x,y=queue.popleft();area+=1
+            touch |= x in (0,size-1) or y in (0,size-1)
+            for q in ((x-1,y),(x+1,y),(x,y-1),(x,y+1)):
+                if q in empty: empty.remove(q);queue.append(q)
+        if not touch and area>=8: areas.append(area)
+    print('VIEW',elev,deg,len(mask),sorted(areas,reverse=True))
+```
