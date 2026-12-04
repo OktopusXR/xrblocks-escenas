@@ -33,3 +33,12 @@ Explicar archivos modificados, comportamiento, método de prueba, lo que sí se 
 - Integrar desde la arquitectura un **NarrativeTimeline** que entregue cues a **SubtitleOverlay** y, cuando existan archivos, a **VoiceTrack** y **Soundscape** mediante interfaces independientes. Evitar temporizadores duplicados y mantener el reloj común de 60 s.
 - Durante EL ENCUENTRO, subtítulos breves y contemplativos; OBSIDIAN no monopoliza narración ni duración; en COSMO FUNGI los textos se alinean con Presencia, Organización, Transformación, Resonancia y Continuidad.
 - Primera entrega: overlay legible en desktop/Quest con 2–3 cues ES/EN de prueba; el contenido final de locución y su grabación vendrán después. Mantener modo sin audio completo.
+
+
+## PRIORIDAD V7 — continuidad de la prueba Quest comprobada
+**NO reiniciar ni borrar el trabajo anterior.** El usuario confirmó haber entrado a VR en Meta Quest 3, visualizado una figura turquesa y visto sus manos. Código correlativo: `autopoiesis-quest-hands/index.html` (WebXR nativo/Three.js) y menú `autopoiesis-menu/index.html`. Ambos se conservaron sin cambios y se publicaron como rutas separadas en `main`; OBSIDIAN experimental también se conservó.
+La frase «aún falta validar VR en Quest» solo se aplica a la **paridad funcional con XR Blocks**, no al baseline VR + manos nativo ya logrado.
+Antes de migrar a XR Blocks, demostrar en visor las mismas capacidades de inmersión, objeto y visualización de manos. Mientras tanto, no sustituir la ruta validada.
+Flujo de pantalla: landing → (simulador móvil 2D para feedback o laboratorio VR histórico en Quest) → El Encuentro → OBSIDIAN breve → Cosmo Fungi 60s → cierre. Multiusuario es opcional y futuro. Subtítulos desde las primeras escenas; voz/sonido integrables después.
+Landing y simulator están en `main/autopoiesis-xr/`; cambios al simulador NO demuestran funcionalidad XR. Tareas específicas deben identificar ruta, commit, prueba desktop, prueba Quest y cualquier pendiente.
+Documento maestro actualizado: https://docs.google.com/document/d/1drkUh06vyDgF3v9kJr7q1daN4ECvwzoPl8ehNJRBnWw/edit
