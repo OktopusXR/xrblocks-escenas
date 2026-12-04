@@ -94,3 +94,16 @@ Plan de implementación detallado: [BRIEF.md](./BRIEF.md).
 
 ---
 **Regla permanente:** si una versión falla, volver a la URL base VR + manos, no descartarla ni empezar de cero.
+
+
+### 3 dic 2026 · Primer candidato de landing + vestíbulo VR
+- Archivo nuevo: `autopoiesis-landing-vr/index.html`.
+- Commit de creación: `83a583e2da2f35b5adf1b0006914cfa34cc4a6b8`.
+- Corrección de posición espacial / gesto pinch: `54b9ecd2788841789240b5d1f5254ac080c38441`.
+- Landing HTML: COSMO FUNGI, bajada del guion, idioma ES/EN, subtítulos ON/OFF, Sobre la obra y vínculo al laboratorio.
+- Quest VR: patrón de `requestSession('immersive-vr')` basado en la prueba original; manos mediante `XRHandModelFactory`; skybox procedural abisal, elementos 3D ambientales, menú espacial en geometría con CanvasTexture y objeto sensible a proximidad/contacto.
+- Interacción de menú: selección por rayo de controlador o gesto de pinza con dedos; todavía pendiente de evaluación real en Quest.
+- Estado de implementación: código creado y verificado por lectura en rama `autopoiesis-xr-bootstrap`.
+- Estado de despliegue: **pendiente de confirmar qué rama publica GitHub Pages; no afirmar disponibilidad de la URL final**.
+- Estado de hardware: **sin prueba física de este nuevo candidato**. No confundir con el Hito 01 que sí fue comprobado previamente.
+- Próximo paso: comprobar despliegue sin alterar `main`, probar entrada VR/skybox/manos/menú en Quest y ajustar según resultado.
