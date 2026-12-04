@@ -104,7 +104,7 @@ h1{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:clamp(
   </div>
   <p id="status" role="status">Comprobando compatibilidad WebXR…</p>
   <div id="about" hidden>Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. El visitante no crea este universo: entra en relación con él.</div>
-  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">landing-flanco-vivo-r16</span></p>
+  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">autopoesis-recorrido-r17</span></p>
  </div>
 </main>
 <button id="exitVR">SALIR DE VR</button>
@@ -117,7 +117,15 @@ const copy={
 };
 try{lang.value=sessionStorage.getItem('autoXR.language')||'es';subs.checked=sessionStorage.getItem('autoXR.subtitles')!=='false'}catch{}
 let mode='menu',session=null,vrReady=false,menuReady=false,menuRoot,menuButtons=[],sculpture,sculptureGroup,renderer,camera,scene,backButton,caption,handFactory;
-const encounterDuration=15;
+const encounterDuration=12;
+const obsidianDuration=5;
+const fungiDuration=60;
+function storyPhase(elapsed){
+ if(elapsed<encounterDuration)return 'encounter';
+ if(elapsed<encounterDuration+obsidianDuration)return 'obsidian';
+ if(elapsed<encounterDuration+obsidianDuration+fungiDuration)return 'fungi';
+ return 'end';
+}
 const useBaselineNacre=new URLSearchParams(location.search).get('nacre')==='baseline';
 let sceneReveal=0;
 const frameIntervals=[];
@@ -711,10 +719,10 @@ const vestibuleReady=useSpatialLayers ? new Promise(resolve=>{
    vestibuleLayers.add(layer);
   }
   vestibuleLayersReady=true;
-  $('revision').textContent='landing-flanco-vivo-r16 · capas listas';
+  $('revision').textContent='autopoesis-recorrido-r17 · capas listas';
   resolve();
  },undefined,error=>{
-  $('revision').textContent='landing-flanco-vivo-r16 · escena 3D de respaldo';
+  $('revision').textContent='autopoesis-recorrido-r17 · escena 3D de respaldo';
   console.warn('[Cosmo Fungi] Umbral 2.5D:',error);
   resolve();
  });
@@ -891,6 +899,26 @@ for(const [x,y,reach,rise,delay] of [[-1.72,.06,-1,.65,0],[-.80,.59,-.55,.85,.5]
  }
 }
 
+const obsidian=new THREE.Group();
+obsidian.position.set(.30,-.06,-2.55);
+obsidian.visible=false;
+const obsidianGeometry=new THREE.IcosahedronGeometry(.46,0);
+const obsidianSurface=new THREE.MeshStandardMaterial({
+ color:0x111319,roughness:.32,metalness:.45,flatShading:true,
+ envMap:mineralEnvironment,envMapIntensity:.65
+});
+const obsidianStone=new THREE.Mesh(obsidianGeometry,obsidianSurface);
+obsidianStone.scale.set(.68,1.57,.83);
+obsidianStone.rotation.set(.17,.30,.31);
+obsidian.add(obsidianStone);
+const seam=new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+ new THREE.Vector3(-.38,-.39,.09),new THREE.Vector3(-.22,-.13,.30),
+ new THREE.Vector3(.10,.08,.34),new THREE.Vector3(.34,.42,.07)
+]),new THREE.LineBasicMaterial({color:0xE3A452,transparent:true,opacity:0}));
+obsidian.add(seam);
+obsidian.add(new THREE.PointLight(0xD7A25C,1.6,3.0,2));
+encounterWorld.add(obsidian);
+
 const nacreReady = useBaselineNacre ? Promise.resolve() : (async () => {
  const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
  const fallback=mineralForms[2];
@@ -1014,6 +1042,10 @@ function rebuildMenu(){
   addButton('subtitles',p.subsVR+(subs.checked?'ON':'OFF'),0,-.42,.56,.13);
   addButton('exit',p.exit,.45,-.42,.30,.13);
  }else{
+  const headings={encounter:lang.value==='es'?'El Encuentro':'The Encounter',obsidian:'OBSIDIAN',fungi:'Cosmo Fungi',end:lang.value==='es'?'El mundo continúa':'The world continues'};
+  addLine(headings[mode],0,.38,1.10,.15,108,'#F0E0D2');
+  if(mode==='obsidian')addButton('advance',lang.value==='es'?'Activar pulso  →':'Activate pulse  →',0,-.59,.92,.16);
+  if(mode==='end')addButton('explore',lang.value==='es'?'Reiniciar experiencia':'Restart experience',0,-.59,.98,.16);
   addButton('back',p.back,-.37,-.89,.56,.125);
   addButton('exit',p.exit,.37,-.89,.48,.125);
  }
@@ -1023,6 +1055,9 @@ function selectAction(action){
  if(action==='explore'){
   mode='encounter';encounterStart=performance.now();
   encounterMeasured=false;frameIntervals.length=0;rebuildMenu();
+ }
+ if(action==='advance' && mode==='obsidian'){
+  encounterStart=now-(encounterDuration+obsidianDuration)*1000;
  }
  if(action==='back'){mode='menu';rebuildMenu()}
  if(action==='language'){lang.value=lang.value==='es'?'en':'es';refreshDOM()}
@@ -1069,7 +1104,8 @@ renderer.setAnimationLoop((now,frame)=>{
   group.scale.setScalar(1 + Math.sin(phase) * .023);
   material.emissiveIntensity = .035 + (Math.sin(phase) + 1) * .025;
  });
- const encounterTime=mode==='encounter'?Math.max(0,Math.min(encounterDuration,(now-encounterStart)/1000)):0;
+ const storyTime=mode==='menu'?0:Math.max(0,(now-encounterStart)/1000);
+ const encounterTime=Math.min(encounterDuration,storyTime);
  if(mode==='encounter' && !encounterMeasured && frameInterval>0){
   if(encounterTime<encounterDuration){
    frameIntervals.push(frameInterval);
@@ -1077,7 +1113,7 @@ renderer.setAnimationLoop((now,frame)=>{
    encounterMeasured=true;
    const ordered=frameIntervals.slice().sort((a,b)=>a-b);
    if(ordered.length)console.info('[Cosmo Fungi] Entrega de cuadros XR', {
-    revision:'landing-flanco-vivo-r16', samples:ordered.length,
+    revision:'autopoesis-recorrido-r17', samples:ordered.length,
     medianMs:ordered[Math.floor(ordered.length*.5)],
     p95Ms:ordered[Math.floor(ordered.length*.95)]
    });
@@ -1091,19 +1127,31 @@ renderer.setAnimationLoop((now,frame)=>{
  mineralForms[0].material.envMapIntensity=.70-.25*sceneReveal;
  mineralForms[1].material.envMapIntensity=.70-.25*sceneReveal;
  const isVR=renderer.xr.isPresenting;
+ if(isVR && mode!=='menu'){
+  const next=storyPhase(storyTime);
+  if(next!==mode){mode=next;rebuildMenu();}
+ }
+ const obsidianTime=Math.max(0,storyTime-encounterDuration);
+ const fungiTime=Math.max(0,obsidianTime-obsidianDuration);
+ const closing=mode==='end'?Math.max(0,1-(fungiTime-fungiDuration)/3):1;
+ obsidian.visible=isVR && mode==='obsidian';
+ seam.material.opacity=obsidian.visible?.24+.64*(.5+.5*Math.sin(obsidianTime*2.8)):0;
+ obsidianStone.rotation.y=.30+obsidianTime*.17;
  menuRoot.visible=isVR;
  if(!isVR)focusDot.visible=false;
  const showMembranes=!isVR || !useBaselineNacre;
  const showVestibule=vestibuleLayersReady && (!isVR || mode==='menu');
  vestibuleLayers.visible=showVestibule;
  const hybridVestibule=showVestibule && isVR && vestibuleMode!=='25d';
- membraneField.visible=showMembranes && (!showVestibule || hybridVestibule);
- const showLivingFlank=hybridVestibule && vestibuleMode!=='r15';
+ const stageVisible=!isVR || (mode!=='obsidian' && (mode!=='end' || closing>0));
+ membraneField.visible=stageVisible && showMembranes && (!showVestibule || hybridVestibule);
+ const storyFlank=isVR && (mode==='encounter' || mode==='fungi' || mode==='end');
+ const showLivingFlank=(hybridVestibule || storyFlank) && vestibuleMode!=='r15' && showMembranes;
  livingFlank.visible=showLivingFlank;
  sectors[0].visible=!hybridVestibule;
  sectors[2].visible=!showLivingFlank;
  if(showLivingFlank){
-  const cycle=Math.max(0,time-flankStartedAt)%12;
+  const cycle=(storyFlank?(mode==='encounter'?storyTime:fungiTime):Math.max(0,time-flankStartedAt))%12;
   body.material.emissiveIntensity=.28+.24*Math.exp(-((cycle-1.0)**2)*1.15);
   for(const {curve,pulse,delay} of livingPaths){
    const progress=(cycle-1.2-delay)/3.8;
@@ -1116,11 +1164,12 @@ renderer.setAnimationLoop((now,frame)=>{
   }
  }
  currentTime.value=time;
- for(const {group} of mineralForms)group.visible=!showMembranes;
+ for(const {group} of mineralForms)group.visible=stageVisible && !showMembranes;
  for(const {mesh,phase,restRoll} of membranes){
   mesh.rotation.z=restRoll+.026*Math.sin(time*.29+phase);
   mesh.material.uniforms.time.value=time+phase;
-  mesh.material.uniforms.reveal.value=mode==='menu'?0.68:Math.max(.88,sceneReveal);
+  const signal=mode==='fungi'?.60+.36*(.5+.5*Math.sin(fungiTime*.93-phase)):Math.max(.80,sceneReveal);
+  mesh.material.uniforms.reveal.value=(mode==='menu'?.68:signal)*closing;
  }
  if(!isVR){
   encounterWorld.position.set(innerWidth<660?.1:1.28,1.78,0);
