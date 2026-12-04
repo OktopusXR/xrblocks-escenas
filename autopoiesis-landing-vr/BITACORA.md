@@ -170,3 +170,8 @@ Plan de implementación detallado: [BRIEF.md](./BRIEF.md).
 
 - Revisión `landing-materia-r6` (`c31216931c3c2ac1329b8dee3e0c324460cdd3e8`). Aberturas recortadas con un campo continuo y suavizado por píxel. Filamentos de varias escalas, relieve en las normales y respuesta satinada e iridiscente al ángulo. Se atenúa el microdetalle por huella de píxel para controlar el parpadeo. La escena sigue visible desde el landing inmersivo.
 - JavaScript verificado. Vertex y fragment shader compilados y enlazados en GLES 3 con preámbulo equivalente. Pendiente confirmar publicación y medir calidad estereoscópica y tiempos de cuadro en Quest 3.
+
+### 4 dic 2026 · Cierre de sesión: textura de membrana
+
+- Revisión `landing-iridiscencia-r7` (`cce2865d29b1747c5bd5aef59e61de6d981f02b4`). El shader combina filamentos, un velo y acumulaciones nacaradas mediante un mapa celular irregular de 256 × 256 generado una vez localmente, con mipmaps. Ese mapa modula espesor aparente y relieve para acercar la materia a la imagen maestra del storyboard.
+- Sintaxis JS y generación reproducible de los tres canales verificadas. Queda comprobar publicación, textura estereoscópica y fluidez en Quest 3. Se cierra el trabajo de esta sesión con el landing como punto de continuidad.
