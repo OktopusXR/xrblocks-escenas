@@ -136,22 +136,81 @@ function organicGeometry(radius, phase, elongated) {
  geometry.computeVertexNormals();
  return geometry;
 }
-const ambientForms=[];
-for (const [x,y,z,color,size,phase,elongated] of [
- [-2.5,1.5,-4.4,0xB47C6C,.66,.4,1.25],
- [2.35,1.22,-4.65,0x647F66,.64,2.3,1.54],
- [.35,2.65,-5.5,0xB8A6BF,.62,4.2,.72]
-]) {
- const material = new THREE.MeshStandardMaterial({
-  color, roughness:.59, metalness:.14, emissive:color, emissiveIntensity:.055
- });
- const mesh = new THREE.Mesh(organicGeometry(size, phase, elongated), material);
- mesh.position.set(x,y,z);
- mesh.rotation.z = phase * .28;
- mesh.userData.restY = y;
- scene.add(mesh);
- ambientForms.push(mesh);
+const encounterWorld = new THREE.Group();
+scene.add(encounterWorld);
+
+// A closed wall profile leaves a real opening and a shaded interior at each end.
+function mineralShell({ profile, outer, inner, lobes, twist, folds }) {
+ const curve = new THREE.SplineCurve(profile.map(([radius, height]) => new THREE.Vector2(radius, height)));
+ const geometry = new THREE.LatheGeometry(curve.getPoints(38), 64);
+ const positions = geometry.getAttribute('position');
+ const colors = [];
+ const outerColor = new THREE.Color(outer);
+ const innerColor = new THREE.Color(inner);
+ const tint = new THREE.Color();
+ const point = new THREE.Vector3();
+ for (let i = 0; i < positions.count; i++) {
+  point.fromBufferAttribute(positions, i);
+  const angle = Math.atan2(point.x, point.z);
+  const ridge = Math.sin(lobes * angle + point.y * twist);
+  const ripple = Math.sin(point.y * folds + 2 * Math.cos(angle * 3));
+  const radial = 1 + ridge * .16 + ripple * .048;
+  const depth = THREE.MathUtils.clamp(.45 + ridge * .24 + ripple * .23, 0, 1);
+  positions.setXYZ(i, point.x * radial, point.y + ridge * .09, point.z * radial);
+  tint.copy(innerColor).lerp(outerColor, depth);
+  colors.push(tint.r, tint.g, tint.b);
+ }
+ geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+ geometry.computeVertexNormals();
+ return geometry;
 }
+
+const mineralForms = [
+ {
+  // Coral: broad folds with a smaller recessed cavity.
+  profile:[[.22,-.64],[.55,-.56],[.74,-.10],[.62,.34],[.46,.63],[.32,.53],[.39,.23],[.45,-.08],[.33,-.40],[.22,-.64]],
+  outer:0xD9A79A, inner:0xC98D72, lobes:5, twist:2.8, folds:34,
+  position:[-1.35,-.16,-3.25], tilt:[.60,-.38], period:9.5, roughness:.72
+ },
+ {
+  // Jade: two compact interlocking shells expose dark openings.
+  profile:[[.19,-.48],[.48,-.42],[.65,-.13],[.60,.22],[.43,.44],[.30,.40],[.34,.15],[.38,-.12],[.29,-.33],[.19,-.48]],
+  outer:0x7E9A7A, inner:0x5E7863, lobes:4, twist:1.7, folds:20,
+  position:[1.13,-.47,-2.76], tilt:[.74,.45], period:14.5, roughness:.53
+ },
+ {
+  // Nácar: a thin flared rim around layered pearl and violet surfaces.
+  profile:[[.14,-.63],[.29,-.39],[.49,-.14],[.62,.19],[.75,.58],[.65,.60],[.52,.29],[.38,-.05],[.24,-.38],[.14,-.63]],
+  outer:0xD8D5CF, inner:0xA58FA8, lobes:3, twist:4.4, folds:49,
+  position:[.28,.61,-4.55], tilt:[.85,-.32], period:18, roughness:.37
+ }
+].map((shape, index) => {
+ const group = new THREE.Group();
+ const geometry = mineralShell(shape);
+ const material = new THREE.MeshStandardMaterial({
+  vertexColors:true, roughness:shape.roughness, metalness:.10 + index * .12,
+  side:THREE.DoubleSide, emissive:shape.inner, emissiveIntensity:.045
+ });
+ const body = new THREE.Mesh(geometry, material);
+ body.rotation.set(shape.tilt[0],0,shape.tilt[1]);
+ group.add(body);
+ if (index === 1 || index === 2) {
+  const layer = new THREE.Mesh(geometry, material);
+  layer.scale.setScalar(index === 1 ? .63 : .81);
+  layer.rotation.set(.84,.71,-.53);
+  layer.position.set(.27,-.14,.14);
+  group.add(layer);
+ }
+ group.position.set(...shape.position);
+ encounterWorld.add(group);
+ return {group, material, baseY:shape.position[1], period:shape.period};
+});
+const encounterKey = new THREE.PointLight(0xC7B8D9, 28, 8);
+encounterKey.position.set(-.6,1.1,-1.45);
+encounterWorld.add(encounterKey);
+const encounterFill = new THREE.PointLight(0xD7A25C, 20, 8);
+encounterFill.position.set(1.5,-.16,-4.6);
+encounterWorld.add(encounterFill);
 sculptureGroup=new THREE.Group();scene.add(sculptureGroup);
 const sculptMat=new THREE.MeshStandardMaterial({color:0xA58FA8,roughness:.38,metalness:.18,emissive:0x342639,emissiveIntensity:.2});
 const geo=organicGeometry(.29, 1.35, 1.23);sculpture=new THREE.Mesh(geo,sculptMat);sculptureGroup.add(sculpture);
@@ -198,9 +257,9 @@ function addButton(action,label,y){
 }
 function rebuildMenu(){
  clearMenu();caption=null;let p=t();
- const backing=textPanel('',1.68,1.94,40,'#D8D5CF','#101817');
- backing.position.set(-.49,-.30,-.018);menuRoot.add(backing);
  if(mode==='menu'){
+  const backing=textPanel('',1.68,1.94,40,'#D8D5CF','#101817');
+  backing.position.set(-.49,-.30,-.018);menuRoot.add(backing);
   addLine('AUTOPOIESIS XR',.54,1.65);
   addLine(p.menuTitle,.32,1.65);
   addLine(p.menuSubtitle,.12,1.85);
@@ -209,10 +268,12 @@ function rebuildMenu(){
   addButton('subtitles',p.subsVR+(subs.checked?'ON':'OFF'),-.75);
   addButton('exit',p.exit,-1.03);
  }else{
-  addLine('EL ENCUENTRO',.35,1.6);
-  addLine(p.hint,.07,2.05);
-  addButton('back',p.back,-.90);
-  addButton('exit',p.exit,-1.17);
+  const back = addButton('back',p.back,-.89);
+  const exit = addButton('exit',p.exit,-.89);
+  back.position.x = -.45;
+  exit.position.x = .45;
+  back.scale.setScalar(.66);
+  exit.scale.setScalar(.66);
  }
 }
 function selectAction(action){
@@ -235,6 +296,8 @@ function positionWorld(){
  menuRoot.position.copy(pos).addScaledVector(horizontal,1.65);
  menuRoot.position.y=pos.y+.31;
  menuRoot.rotation.set(0,yaw,0);
+ encounterWorld.position.copy(pos);
+ encounterWorld.rotation.set(0,yaw,0);
  // The reactive object sits within arm's reach and to the user's right.
  sculptureGroup.position.copy(pos).addScaledVector(horizontal,.72).addScaledVector(right,.43);
  sculptureGroup.position.y=pos.y-.12;
@@ -252,10 +315,20 @@ let previous=performance.now();
 renderer.setAnimationLoop((now,frame)=>{
  const dt=Math.min((now-previous)/1000,.05);previous=now;const time=now*.001;
  skyMat.uniforms.uTime.value=time;
- ambientForms.forEach((m,i)=>{m.rotation.y+=dt*(.09+i*.035);m.rotation.x+=dt*.035;m.position.y=m.userData.restY+Math.sin(time*.45+i)*.07});
+ mineralForms.forEach(({group,material,baseY,period},index) => {
+  const phase = time / period * Math.PI * 2 + index * 1.7;
+  group.position.y = baseY + Math.sin(phase) * .045;
+  group.rotation.y = Math.sin(phase * .41) * .19;
+  group.scale.setScalar(1 + Math.sin(phase) * .023);
+  material.emissiveIntensity = .035 + (Math.sin(phase) + 1) * .025;
+ });
+ const reveal = mode === 'encounter' ? THREE.MathUtils.smoothstep((now-encounterStart)/1000,0,5) : 0;
+ encounterKey.intensity = 10 + 26 * reveal;
+ encounterFill.intensity = 6 + 16 * reveal;
  const isVR=renderer.xr.isPresenting;
  menuRoot.visible=isVR;
- sculptureGroup.visible=isVR;
+ encounterWorld.visible=isVR;
+ sculptureGroup.visible=isVR && mode==='menu';
  if(isVR){
   if(!menuPlaced && frame){positionWorld();menuPlaced=true;}
   sky.position.copy(renderer.xr.getCamera(camera).getWorldPosition(tempVec));
