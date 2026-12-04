@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0D1114">
+<title>COSMO FUNGI · Autopoiesis XR</title>
+<style>
+:root{color-scheme:dark;--bg:#0D1114;--text:#E9E4DD;--muted:#AFB9B9;--sage:#7E9A7A;--pearl:#D8D5CF;--amber:#D7A25C}
+*{box-sizing:border-box}html,body{min-height:100%;margin:0}body{background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif;overflow-x:hidden}
+body:before{content:"";position:fixed;inset:-20%;pointer-events:none;background:radial-gradient(ellipse at 35% 60%,#48584b22,transparent 40%),radial-gradient(ellipse at 80% 24%,#ae8b9b20,transparent 35%);z-index:-1}
+.wrap{min-height:100dvh;max-width:1250px;margin:auto;padding:clamp(20px,5vw,66px);display:flex;flex-direction:column;gap:40px}
+.header{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}
+.brand{font-size:12px;letter-spacing:.3em;font-weight:800}.util{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.lang{display:flex;gap:2px;border:1px solid #e9e4dd44;border-radius:100px;padding:3px}
+.lang button{border:0;border-radius:100px;background:transparent;color:#c2c2c2;font-weight:700;padding:8px 12px;cursor:pointer}
+.lang button[aria-pressed=true]{background:var(--pearl);color:var(--bg)}
+label{font-size:13px;display:flex;align-items:center;gap:9px;cursor:pointer}
+input{accent-color:var(--sage);width:17px;height:17px}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,.86fr);gap:5vw;align-items:center}
+.kicker{color:var(--sage);font-size:12px;letter-spacing:.25em;font-weight:750}
+h1{font-size:clamp(57px,9.2vw,140px);letter-spacing:-.065em;line-height:.92;margin:20px 0 25px;font-weight:650}
+.tagline{font-size:clamp(19px,2.4vw,30px);line-height:1.38;max-width:520px;color:#e0d8d1}
+.desc{color:var(--muted);max-width:480px;font-size:15px;line-height:1.75}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:38px}
+a.button,button.secondary{border-radius:4px;padding:17px 23px;text-decoration:none;font:700 13px Arial,sans-serif;letter-spacing:.11em;display:inline-flex;align-items:center;justify-content:center;min-height:53px;cursor:pointer}
+a.button{background:var(--pearl);color:#17191a}a.button:hover{background:#f6efe6}
+button.secondary{background:transparent;color:var(--text);border:1px solid #bcc5be78}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
+.status{color:var(--muted);margin-top:18px;font-size:12px;line-height:1.6}
+.art{min-height:380px;aspect-ratio:1;display:grid;place-items:center;position:relative;isolation:isolate;overflow:hidden}
+.art:before{content:"";width:75%;height:75%;border-radius:42% 58% 62% 38% / 56% 38% 62% 44%;background:radial-gradient(circle at 38% 28%,#d9a79a79,transparent 16%),radial-gradient(circle at 60% 62%,#7e9a7a88,transparent 19%),radial-gradient(circle at 65% 30%,#a58fa876,transparent 22%),#20272b;box-shadow:inset 0 0 0 15px #0b1113,inset -24px 30px 65px #000a,0 0 110px #9b9a8633;transform:rotate(-19deg);filter:contrast(1.16)}
+.art:after{content:"";position:absolute;width:60%;height:60%;border-radius:51% 49% 44% 56%;border:1px solid #d8d5cf66;transform:rotate(24deg) scale(1.1);box-shadow:0 0 0 15px #0d11141a,0 0 0 75px #c7b8d908;pointer-events:none}
+.art-label{position:absolute;bottom:15px;right:12px;text-align:right;color:#9ba7a3;font:11px monospace;letter-spacing:.06em}
+footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:15px;color:#889393;font-size:11px;letter-spacing:.08em}
+dialog{background:#141e22;color:var(--text);border:1px solid #74847b;border-radius:12px;max-width:590px;width:calc(100% - 28px);padding:30px;line-height:1.7}
+dialog::backdrop{background:#000a}dialog h2{margin:0 0 18px}dialog p{color:#c9d0ce}
+@media(max-width:800px){.wrap{gap:16px}.header{gap:19px}main{grid-template-columns:1fr;gap:6px}.art{grid-row:1;min-height:220px;max-height:32vh;aspect-ratio:auto}.art:before{width:210px;height:210px}.art:after{width:185px;height:185px}h1{font-size:clamp(54px,14vw,88px)}.actions{margin-top:26px}.status{margin-bottom:8px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="header">
+ <div class="brand">AUTOPOIESIS XR <span style="color:#7E9A7A">/ OKTOPUS ART STUDIO</span></div>
+ <div class="util">
+  <div class="lang" role="group" aria-label="Idioma / Language"><button id="esBtn" aria-pressed="true" lang="es">ES</button><button id="enBtn" aria-pressed="false" lang="en">EN</button></div>
+  <label><input id="captions" type="checkbox" checked><span data-i18n="captions">Subtítulos</span></label>
+ </div>
+</header>
+<main>
+<section>
+ <div class="kicker">ARTE · CIENCIA · TECNOLOGÍA</div>
+ <h1>COSMO<br>FUNGI</h1>
+ <p class="tagline" data-i18n="tagline">Un universo que existe antes de nuestra mirada.</p>
+ <p class="desc" data-i18n="intro">Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela.</p>
+ <div class="actions">
+  <a id="enter" class="button" href="./index.html" data-i18n="enter">PROBAR XR BLOCKS</a>
+  <a id="mobilePreview" class="button" style="background:#7E9A7A;color:#101719" href="./mobile-preview.html" data-i18n="preview">SIMULADOR MÓVIL</a>
+  <button id="aboutButton" class="secondary" type="button" data-i18n="about">SOBRE LA OBRA</button>
+ </div>
+ <p class="status" id="status" role="status">Comprobando compatibilidad WebXR…</p>
+</section>
+<div class="art" role="img" aria-label="Motivo gráfico abstracto de estudio, no representación final de las entidades XR"><div class="art-label">ESTUDIO VISUAL / NO RENDER XR<br>FASE 01 · LANDING</div></div>
+</main>
+<footer><span data-i18n="foot1">MVP INDIVIDUAL · META QUEST 3</span><span data-i18n="foot2">NARRACIÓN Y SONORIZACIÓN: PRÓXIMAS ETAPAS</span></footer>
+</div>
+<dialog id="aboutDialog">
+ <h2 data-i18n="about">SOBRE LA OBRA</h2>
+ <p data-i18n="aboutText">Tres entidades autónomas habitan un entorno especulativo que no depende de nuestra presencia. La obra explora nuestra participación en sus relaciones, sin intentar simular literalmente la vida biológica.</p>
+ <p data-i18n="aboutNote">Versión de desarrollo: el botón de entrada abre la prueba técnica de XR Blocks. El Encuentro, OBSIDIAN y el núcleo de 60 segundos se integrarán progresivamente.</p>
+ <button id="closeAbout" class="secondary" type="button" data-i18n="close">CERRAR</button>
+</dialog>
+<script>
+const dict={
+es:{captions:'Subtítulos',tagline:'Un universo que existe antes de nuestra mirada.',intro:'Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela.',enter:'PROBAR XR BLOCKS',preview:'SIMULADOR MÓVIL',about:'SOBRE LA OBRA',foot1:'MVP INDIVIDUAL · META QUEST 3',foot2:'NARRACIÓN Y SONORIZACIÓN: PRÓXIMAS ETAPAS',aboutText:'Tres entidades autónomas habitan un entorno especulativo que no depende de nuestra presencia. La obra explora nuestra participación en sus relaciones, sin intentar simular literalmente la vida biológica.',aboutNote:'Versión de desarrollo: el botón de entrada abre la prueba técnica de XR Blocks. El Encuentro, OBSIDIAN y el núcleo de 60 segundos se integrarán progresivamente.',close:'CERRAR',checking:'Comprobando compatibilidad WebXR…',quest:'WebXR disponible. Solicita entrada VR en la siguiente pantalla.',desktop:'Sin acceso inmersivo detectado. La siguiente pantalla es una prueba técnica de XR Blocks; el simulador depende de su carga.',unsupported:'Este navegador no expone WebXR. Puedes abrir la prueba técnica, pero no se garantiza la inmersión.'},
+en:{captions:'Captions',tagline:'A universe that exists before our gaze.',intro:'An immersive experience of speculative nature, inspired by the autopoiesis of Humberto Maturana and Francisco Varela.',enter:'TEST XR BLOCKS',preview:'MOBILE PREVIEW',about:'ABOUT THE WORK',foot1:'SOLO MVP · META QUEST 3',foot2:'VOICE AND SOUNDSCAPE: FUTURE STAGES',aboutText:'Three autonomous entities inhabit a speculative environment that does not depend on our presence. This work explores our participation in their relationships, without claiming to literally simulate biological life.',aboutNote:'Development version: the entry button launches the XR Blocks compatibility test. The Encounter, OBSIDIAN, and the 60-second experience will follow.',close:'CLOSE',checking:'Checking WebXR support…',quest:'WebXR is available. Request VR entry on the next screen.',desktop:'Immersive access not detected. The next screen is an XR Blocks technical test; simulator availability depends on initialization.',unsupported:'This browser does not expose WebXR. You can open the technical test, but immersive access is not guaranteed.'}};
+const langButtons={es:document.getElementById('esBtn'),en:document.getElementById('enBtn')};
+let lang=sessionStorage.getItem('axr_lang')==='en'?'en':'es';
+const captions=document.getElementById('captions');captions.checked=sessionStorage.getItem('axr_captions')!=='off';
+let support='checking';
+function paint(){document.documentElement.lang=lang;for(const node of document.querySelectorAll('[data-i18n]'))node.textContent=dict[lang][node.dataset.i18n];for(const k of ['es','en'])langButtons[k].setAttribute('aria-pressed',String(k===lang));document.getElementById('status').textContent=dict[lang][support];const q=new URLSearchParams({lang,captions:captions.checked?'on':'off'});document.getElementById('enter').href='./index.html?'+q.toString();document.getElementById('mobilePreview').href='./mobile-preview.html?'+q.toString()}
+for(const k of ['es','en'])langButtons[k].onclick=()=>{lang=k;sessionStorage.setItem('axr_lang',k);paint()};
+captions.onchange=()=>{sessionStorage.setItem('axr_captions',captions.checked?'on':'off');paint()};
+const dialog=document.getElementById('aboutDialog');document.getElementById('aboutButton').onclick=()=>dialog.showModal();document.getElementById('closeAbout').onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
+(async()=>{if(!navigator.xr){support='unsupported'}else {try{support=await navigator.xr.isSessionSupported('immersive-vr')?'quest':'desktop'}catch(e){support='desktop'}}paint()})();
+paint();
+</script>
+</body>
+</html>
