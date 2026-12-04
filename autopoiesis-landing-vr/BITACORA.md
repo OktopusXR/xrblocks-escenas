@@ -165,3 +165,8 @@ Plan de implementación detallado: [BRIEF.md](./BRIEF.md).
 
 - Revisión `landing-abismo-r5` (`d76b6b09c8cbe5c1c0b0bd0b4e1c4c46a75ac331`). La portada usa tipografía editorial y la misma escena 3D como fondo cuando hay WebGL. El campo de membranas es visible apenas se entra a VR. El usuario pidió centrar la revisión en el landing y posponer la prueba del botón El Encuentro.
 - Sintaxis del módulo verificada. Pendiente confirmar publicación y valorar composición en visor.
+
+### 4 dic 2026 · Nitidez y materialidad de las membranas
+
+- Revisión `landing-materia-r6` (`c31216931c3c2ac1329b8dee3e0c324460cdd3e8`). Aberturas recortadas con un campo continuo y suavizado por píxel. Filamentos de varias escalas, relieve en las normales y respuesta satinada e iridiscente al ángulo. Se atenúa el microdetalle por huella de píxel para controlar el parpadeo. La escena sigue visible desde el landing inmersivo.
+- JavaScript verificado. Vertex y fragment shader compilados y enlazados en GLES 3 con preámbulo equivalente. Pendiente confirmar publicación y medir calidad estereoscópica y tiempos de cuadro en Quest 3.
