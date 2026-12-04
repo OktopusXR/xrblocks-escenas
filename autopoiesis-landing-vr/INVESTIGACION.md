@@ -207,3 +207,9 @@ Conservé el giro de +1 radián del estrato 0. Sustituí el perfil redondo de la
 ```
 
 Esta variante permite reducir la circularidad de las secciones conservando la lectura de aberturas del diseño rotado. El umbral de conectividad observado depende también de la resolución del remallado. Falta comparar imágenes con idéntica iluminación antes de adoptar el cambio y validar Three.js/Quest. Ensayo geométrico, sin inferencia ni entrenamiento.
+
+## 4 de diciembre · Evaluación visual del perfil elíptico
+
+Rendericé el perfil circular rotado y el elíptico 0,72 a 90° y 135° con la misma cámara Workbench del ensayo anterior. Al inspeccionar el par de 90°, la elipse perfila mejor el borde superior y mantiene la apertura principal. A 135° la elipse conserva dos cavidades dominantes, pero los aros siguen siendo reconocibles. Para el hackatón usar esta geometría como soporte de un único sector. La dirección de arte necesita un borde irregular con pigmento localizado y una membrana que nazca de zonas de unión. La elipse por sí sola no alcanza la materialidad del storyboard.
+
+Orden de integración propuesto en rama experimental: (1) asegurar dramaturgia completa en la sesión única existente, (2) comparar Jade elíptico con r9 en el flanco manteniendo el mismo encuadre, (3) aplicar un único velo después de comprobar profundidad, (4) distribuir Coral, Jade y Nácar a distintos azimuts y alturas y preservar corredor de entrada. No se probaron shaders nuevos ni hardware en este ensayo.
