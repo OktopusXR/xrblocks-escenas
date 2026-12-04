@@ -1,5 +1,7 @@
 # AUTOPOIESIS XR — Landing + vestíbulo inmersivo / Brief de implementación
 
+**Bitácora de continuidad obligatoria:** [BITACORA.md](./BITACORA.md) — identifica la URL base VR+manos ya probada y el menú original. Leer antes de modificar código.
+
 Estado: especificación de producción; NO es una validación en Quest ni una modificación de los prototipos existentes.
 Fuente de verdad: documento maestro V6 con apéndices V7/V8 (Google Drive: https://docs.google.com/document/d/1drkUh06vyDgF3v9kJr7q1daN4ECvwzoPl8ehNJRBnWw/edit).
 Referencias: storyboard técnico https://docs.google.com/document/d/1n7gcK9UtcXXai37e3u2qtpAveV0yikfAl1pXXOEKdaU/edit ; guion ES/EN https://docs.google.com/document/d/1amoP_viyKOqNqGlc576wPvT-uiErMvR4wCzw2X2WvyY/edit ; referencia visual https://docs.google.com/presentation/d/1MTpWC_RNlscfHDp1iEa-Iaq6iAFwUXKO242oMRaZ1xc/edit.
