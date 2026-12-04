@@ -196,19 +196,19 @@ const mineralForms = [
   // Coral: broad folds with a smaller recessed cavity.
   profile:[[.22,-.64],[.55,-.56],[.74,-.10],[.62,.34],[.46,.63],[.32,.53],[.39,.23],[.45,-.08],[.33,-.40],[.22,-.64]],
   outer:0xD9A79A, inner:0xC98D72, lobes:5, twist:2.8, folds:34,
-  position:[-1.65,-.14,-3.30], tilt:[1.01,-.38], period:9.5, roughness:.76
+  position:[-1.54,.14,-3.25], tilt:[1.01,-.38], period:9.5, roughness:.76
  },
  {
   // Jade: two compact interlocking shells expose dark openings.
   profile:[[.19,-.48],[.48,-.42],[.65,-.13],[.60,.22],[.43,.44],[.30,.40],[.34,.15],[.38,-.12],[.29,-.33],[.19,-.48]],
   outer:0x7E9A7A, inner:0x425C49, lobes:5, twist:1.7, folds:20, facets:15,
-  position:[1.45,-.48,-3.05], tilt:[1.10,.52], period:14.5, roughness:.53
+  position:[1.56,-.20,-3.12], tilt:[1.10,.52], period:14.5, roughness:.53
  },
  {
   // Nácar: a thin flared rim around layered pearl and violet surfaces.
   profile:[[.14,-.63],[.29,-.39],[.49,-.14],[.62,.19],[.75,.58],[.65,.60],[.52,.29],[.38,-.05],[.24,-.38],[.14,-.63]],
   outer:0xD8D5CF, inner:0xA58FA8, lobes:3, twist:4.4, folds:49,
-  position:[.16,.53,-4.05], tilt:[1.10,-.40], period:18, roughness:.33
+  position:[.07,.05,-3.6], tilt:[1.10,-.40], period:18, roughness:.33
  }
 ].map((shape, index) => {
  const group = new THREE.Group();
@@ -330,14 +330,11 @@ function rebuildMenu(){
  caption=null;
  const p=t();
  if(mode==='menu'){
-  const x=-.36;
-  addLine('AUTOPOIESIS XR',x,.32,.83,.10,59,'#BFB4A9');
-  addLine('Cosmo Fungi',x,.14,1.38,.22,168);
-  addLine(p.menuSubtitle,x,-.04,1.25,.105,60);
-  addButton('explore',p.explore+'  →',x,-.26,1.08,.18);
-  addButton('language',lang.value.toUpperCase(),x-.38,-.48,.24,.135);
-  addButton('subtitles',p.subsVR+(subs.checked?'ON':'OFF'),x,-.48,.50,.135);
-  addButton('exit',p.exit,x+.43,-.48,.35,.135);
+  addLine('Cosmo Fungi',0,.55,1.58,.25,168,'#E6DCD0');
+  addButton('explore',lang.value==='es'?'Entrar al Encuentro   →':'Enter the Encounter   →',0,-.68,1.08,.18);
+  addButton('language',lang.value==='es'?'ES · EN':'EN · ES',-.46,-.90,.28,.13);
+  addButton('subtitles',p.subsVR+(subs.checked?'ON':'OFF'),0,-.90,.56,.13);
+  addButton('exit',p.exit,.45,-.90,.30,.13);
  }else{
   addButton('back',p.back,-.37,-.89,.56,.125);
   addButton('exit',p.exit,.37,-.89,.48,.125);
@@ -366,8 +363,8 @@ function positionWorld(){
  encounterWorld.position.copy(pos);
  encounterWorld.rotation.set(0,yaw,0);
  // The reactive object sits within arm's reach and to the user's right.
- sculptureGroup.position.copy(pos).addScaledVector(horizontal,.72).addScaledVector(right,.43);
- sculptureGroup.position.y=pos.y-.12;
+ sculptureGroup.position.copy(pos).addScaledVector(horizontal,.72).addScaledVector(right,.62);
+ sculptureGroup.position.y=pos.y-.43;
  menuRoot.updateMatrixWorld(true);
  sculptureGroup.updateMatrixWorld(true);
 }
@@ -391,8 +388,8 @@ renderer.setAnimationLoop((now,frame)=>{
  });
  const revealTarget = mode === 'encounter' ? THREE.MathUtils.smoothstep((now-encounterStart)/1000,0,4) : 0;
  sceneReveal = THREE.MathUtils.damp(sceneReveal,revealTarget,3,dt);
- keyLight.intensity = 16 + 20 * sceneReveal;
- fillLight.intensity = 10 + 12 * sceneReveal;
+ keyLight.intensity = 24 + 12 * sceneReveal;
+ fillLight.intensity = 14 + 8 * sceneReveal;
  const isVR=renderer.xr.isPresenting;
  menuRoot.visible=isVR;
  encounterWorld.visible=isVR;
