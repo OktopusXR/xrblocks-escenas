@@ -120,3 +120,8 @@ Plan de implementación detallado: [BRIEF.md](./BRIEF.md).
 - Ricardo confirmó que el candidato abría y funcionaba en Quest. Reportó que la apariencia necesitaba mejoras. Queda por confirmar el resultado de cada control en visor.
 - En el commit `bfb837226a8491e0bb64a8dd64bc0905e3635297` se refinó el skybox abisal, se sustituyeron las formas genéricas por volúmenes orgánico-minerales y se aumentó el contraste del menú espacial. La indicación de selección ahora menciona la pinza. El circuito WebXR y la base histórica se conservaron.
 - Pendiente verificar que GitHub Pages sirva este ajuste y evaluar el resultado visual en Quest 3.
+
+### 3 dic 2026 · Primera escena inmersiva de El Encuentro
+
+- Escena guardada en `776efb8714e714d4c140670e6fa1b85b6a32fc61`, a partir del documento maestro y el storyboard de Drive. Coral tiene pliegues terracota, Jade tiene cuerpos salvia entrelazados y Nácar tiene capas perladas. Los tres volúmenes poseen aperturas y ritmos autónomos. Al iniciar El Encuentro, la luz los revela gradualmente y los controles quedan abajo.
+- Se conserva la sesión WebXR, el seguimiento de manos y la portada. Verificada la sintaxis del módulo y su contenido en GitHub. Pendientes la publicación de esta revisión y la evaluación física de luz, escala, lectura y rendimiento en Quest 3.
