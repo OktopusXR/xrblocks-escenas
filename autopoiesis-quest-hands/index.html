@@ -13,6 +13,13 @@ a.menu-link{display:inline-block;margin-top:18px;color:#d2f7ec;text-decoration:n
 a.menu-link:focus-visible{outline:2px solid #a9fff0}
 button:disabled{opacity:.5}#status{font-size:13px;min-height:45px;margin-top:16px;color:#e6d3a7}
 #back{display:none;position:fixed;bottom:12px;left:12px;z-index:12;background:#1c2933;color:white;padding:9px 15px;font-size:12px}
+#preview{display:none;margin:11px auto 0;padding:14px 18px;font-size:16px;background:#a1f2dd;color:#071922}
+#previewHud{display:none;position:fixed;z-index:15;left:12px;right:12px;top:12px;padding:12px 14px;border:1px solid #75a79d77;border-radius:12px;background:#09181ce8;color:#ebfaf5;font-size:12px;line-height:1.5;pointer-events:none}
+#previewHud a{pointer-events:auto;color:#a1f2dd}
+body.phone-preview #previewHud{display:block}
+body.phone-preview #back{display:block}
+body.phone-preview canvas{touch-action:none;cursor:grab}
+
 </style>
 <script type="importmap">{"imports":{
 "three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
@@ -23,13 +30,18 @@ button:disabled{opacity:.5}#status{font-size:13px;min-height:45px;margin-top:16p
 <p>OKTOPUS ART STUDIO / QUEST 3</p><h1>AUTOPOIESIS XR</h1>
 <p>Prueba mínima de realidad virtual: un objeto tridimensional y tus manos. Abre este enlace directamente en Meta Quest Browser.</p>
 <button id="enter" disabled>ENTRAR EN VR</button>
+<button id="preview" type="button">VER LA MISMA ESCENA 3D EN ESTE DISPOSITIVO</button>
 <div id="status">Preparando experiencia...</div>
 <a class="menu-link" href="../autopoiesis-menu/">← VOLVER AL MENÚ</a>
 </div></div><button id="back">SALIR DE VR</button>
+<div id="previewHud"><strong>ESCENA ORIGINAL · OBJETO TURQUESA</strong><div>Vista 3D de la misma escena del prototipo Quest. Arrastra para girar la observación. Las manos solo se ven con seguimiento real en Quest 3.</div><a href="../autopoiesis-menu/">← MENÚ ORIGINAL</a></div>
 <script type="module">
 const cover=document.getElementById('cover');
 const enter=document.getElementById('enter');
 const back=document.getElementById('back');
+const preview=document.getElementById('preview');
+const isPreviewRequested=new URLSearchParams(location.search).get('preview')==='1';
+let phonePreview=false;
 const status=document.getElementById('status');
 const setStatus=(message)=>{status.textContent=message;console.info('[Autopoiesis Quest]',message)};
 try{
@@ -53,6 +65,20 @@ const object=new THREE.Mesh(new THREE.IcosahedronGeometry(.42,3),new THREE.MeshS
 }));group.add(object);
 const ring=new THREE.Mesh(new THREE.TorusGeometry(.61,.012,8,96),new THREE.MeshBasicMaterial({color:0xa1f2dd}));
 ring.rotation.x=.5;group.add(ring);
+ // Vista no inmersiva reutiliza EXACTAMENTE las mallas, iluminación y renderer del Quest.
+ // Solo cambia la orientación de la cámara mediante gesto táctil; no simula manos.
+ const previewLook={yaw:0,pitch:0},touch={active:false,x:0,y:0};
+ renderer.domElement.addEventListener('pointerdown',e=>{if(!phonePreview)return;touch.active=true;touch.x=e.clientX;touch.y=e.clientY;renderer.domElement.setPointerCapture?.(e.pointerId)});
+ renderer.domElement.addEventListener('pointermove',e=>{if(!phonePreview||!touch.active)return;
+  previewLook.yaw=THREE.MathUtils.clamp(previewLook.yaw+(e.clientX-touch.x)*.004,-.7,.7);
+  previewLook.pitch=THREE.MathUtils.clamp(previewLook.pitch+(e.clientY-touch.y)*.003,-.4,.4);
+  touch.x=e.clientX;touch.y=e.clientY;
+ });
+ for(const name of ['pointerup','pointercancel'])renderer.domElement.addEventListener(name,()=>{touch.active=false});
+ function showOriginalPreview(){phonePreview=true;document.body.classList.add('phone-preview');cover.style.display='none';back.style.display='block';camera.position.set(0,1.6,0);setStatus('Vista 3D no inmersiva de la escena original. Manos solo en Quest.')}
+ preview.addEventListener('click',showOriginalPreview);
+ if(isPreviewRequested)showOriginalPreview();
+
 const hands=new XRHandModelFactory();
 for(let i=0;i<2;i++){
  const hand=renderer.xr.getHand(i);
@@ -69,6 +95,7 @@ renderer.setAnimationLoop(()=>{
  object.rotation.x=Math.sin(t*.6)*.08;
  group.position.y=1.5+Math.sin(t*.9)*.045;
  ring.rotation.z=t*.14;
+ if(phonePreview&&!renderer.xr.isPresenting){camera.rotation.order='YXZ';camera.rotation.y=previewLook.yaw;camera.rotation.x=previewLook.pitch}
  renderer.render(scene,camera);
 });
 window.addEventListener('resize',()=>{
@@ -76,11 +103,12 @@ window.addEventListener('resize',()=>{
  renderer.setSize(innerWidth,innerHeight);
 });
 if(!navigator.xr){
- setStatus('Este navegador no ofrece WebXR. Usa el navegador integrado de Quest 3.');
+ preview.style.display='block';
+ if(!phonePreview)setStatus('Este navegador no ofrece VR inmersivo. Puedes ver la misma escena 3D aquí, sin seguimiento de manos.');
 }else{
  const supported=await navigator.xr.isSessionSupported('immersive-vr');
  if(supported){enter.disabled=false;setStatus('Listo. Pulsa ENTRAR EN VR y activa seguimiento de manos en Quest.')}
- else setStatus('Este navegador no habilita immersive-vr en esta página.');
+ else {preview.style.display='block';if(!phonePreview)setStatus('VR inmersivo no disponible; vista 3D original disponible.');}
 }
 enter.addEventListener('click',async()=>{
  if(!navigator.xr)return;
@@ -100,6 +128,6 @@ enter.addEventListener('click',async()=>{
   enter.disabled=false;
  }
 });
-back.addEventListener('click',()=>{if(currentSession)currentSession.end().catch(e=>setStatus('Error al salir: '+e.message))});
+back.addEventListener('click',()=>{if(phonePreview){phonePreview=false;document.body.classList.remove('phone-preview');cover.style.display='flex';back.style.display='none';return}if(currentSession)currentSession.end().catch(e=>setStatus('Error al salir: '+e.message))});
 }catch(error){setStatus('Error al cargar experiencia: '+error.message);console.error(error)}
 </script></body></html>
