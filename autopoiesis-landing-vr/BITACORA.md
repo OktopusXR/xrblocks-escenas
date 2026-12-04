@@ -114,3 +114,9 @@ Plan de implementación detallado: [BRIEF.md](./BRIEF.md).
 - Cada sesión debe leer la rama y el último commit antes de actuar, distinguir código guardado/despliegue/prueba Quest y cerrar con un registro de resultados en esta bitácora.
 - El usuario continuará el vibe coding en una conversación nueva; **el cambio de chat no constituye cambio de estado del código**.
 - No se modificó ningún archivo de experiencia VR al registrar este protocolo.
+
+### 3 dic 2026 · Ajuste visual del vestíbulo
+
+- Ricardo confirmó que el candidato abría y funcionaba en Quest. Reportó que la apariencia necesitaba mejoras. Queda por confirmar el resultado de cada control en visor.
+- En el commit `bfb837226a8491e0bb64a8dd64bc0905e3635297` se refinó el skybox abisal, se sustituyeron las formas genéricas por volúmenes orgánico-minerales y se aumentó el contraste del menú espacial. La indicación de selección ahora menciona la pinza. El circuito WebXR y la base histórica se conservaron.
+- Pendiente verificar que GitHub Pages sirva este ajuste y evaluar el resultado visual en Quest 3.
