@@ -8,7 +8,7 @@ header{position:relative;z-index:5;padding:13px 17px 9px;display:flex;justify-co
 .brand{font-size:11px;letter-spacing:.13em;font-weight:700}.tools{display:flex;gap:7px;align-items:center}
 button{touch-action:manipulation;cursor:pointer;font-family:inherit}
 .tools button{border:1px solid #7988835a;border-radius:30px;background:#111c21;color:var(--fg);font-size:11px;padding:7px 10px}
-.tools button[aria-pressed=true]{background:#D8D5CF;color:#161b1d}
+.tools button[aria-pressed=true]{background:#D8D5CF;color:#161b1d}.lablink{font:700 11px Arial,sans-serif;letter-spacing:.03em;border:1px solid #7E9A7A;color:#e4ece6;border-radius:30px;padding:7px 9px;text-decoration:none;white-space:nowrap}.lablink:focus-visible{outline:2px solid #D7A25C}
 .stage{position:relative;flex:1;overflow:hidden;min-height:250px;isolation:isolate;background:radial-gradient(ellipse at 51% 51%,#29323980,transparent 67%),#0D1114}
 .stage:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 15% 20%,#D9A79A09,transparent 38%),radial-gradient(ellipse at 85% 74%,#7E9A7A12,transparent 44%);pointer-events:none}
 .orb{position:absolute;left:50%;top:47%;width:min(76vw,380px);height:min(76vw,380px);transform:translate(-50%,-50%);border-radius:45% 55% 55% 45% / 43% 50% 50% 57%;opacity:0;transition:opacity 1.4s,filter 1.1s;pointer-events:none;filter:blur(1px)}
@@ -40,7 +40,7 @@ button{touch-action:manipulation;cursor:pointer;font-family:inherit}
 </style></head><body>
 <div class="app">
 <header><div class="brand">AUTOPOIESIS XR / <span style="color:#7E9A7A">MOBILE PREVIEW</span></div>
-<div class="tools"><button id="es" aria-pressed="true">ES</button><button id="en" aria-pressed="false">EN</button><button id="captions" aria-pressed="true">CC ✓</button></div></header>
+<div class="tools"><button id="es" aria-pressed="true">ES</button><button id="en" aria-pressed="false">EN</button><button id="captions" aria-pressed="true">CC ✓</button><a class="lablink" href="../autopoiesis-menu/" id="labMenu" title="Abrir laboratorio VR histórico">LAB VR ↗</a></div></header>
 <div id="stage" class="stage" data-scene="landing">
 <div class="ring"></div><div class="orb coral"></div><div class="orb jade"></div><div class="orb nacar"></div><div class="orb obsidian"></div>
 <div class="center-copy"><div class="eyebrow" id="eyebrow">ARTE · CIENCIA · TECNOLOGÍA</div><h1 id="title">COSMO<br>FUNGI</h1><p id="desc">Un universo que existe antes de nuestra mirada.</p></div>
@@ -48,7 +48,7 @@ button{touch-action:manipulation;cursor:pointer;font-family:inherit}
 </div>
 <div class="bottom"><div class="topline"><span id="sceneLabel" class="sceneLabel">LANDING</span><span id="timer" class="timer">00:00</span></div>
 <div class="progress"><i id="progress"></i></div><div class="actions"><button id="back">← VOLVER</button><button id="next" class="primary">COMENZAR</button></div>
-<p id="note" class="note">Simulación narrativa para smartphone: no es una escena WebXR ni la estética final.</p></div>
+<p id="note" class="note">Simulación narrativa para smartphone: no es una escena WebXR ni la estética final.</p><p class="note"><strong>Base preservada:</strong> VR + objeto turquesa + visualización de manos ya confirmados por el usuario en Quest 3, mediante WebXR nativo. <a href="../autopoiesis-quest-hands/" style="color:#D8D5CF">Abrir prueba original VR/manos ↗</a> (usar en Quest). El simulador no reemplaza esta prueba.</p></div>
 </div>
 <script>
 const $=id=>document.getElementById(id);
