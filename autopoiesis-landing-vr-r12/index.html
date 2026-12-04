@@ -71,11 +71,11 @@ h1{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:clamp(
 #landing{background:linear-gradient(90deg,rgba(13,17,20,.95),rgba(13,17,20,.66) 40%,transparent 80%),linear-gradient(0deg,#0D1114,transparent 72%)}
 @media(max-width:660px){#landing{background:linear-gradient(0deg,#0D1114 10%,rgba(13,17,20,.92) 45%,transparent 100%)}}
 #landing.art-cover{
- background:linear-gradient(90deg,rgba(13,17,20,.98) 0%,rgba(13,17,20,.86) 25%,rgba(13,17,20,.14) 65%),linear-gradient(0deg,#0D1114 0%,transparent 70%),#0D1114 url('./assets/umbral-cosmo.webp') 72% center/cover no-repeat;
+ background:linear-gradient(90deg,rgba(13,17,20,.98) 0%,rgba(13,17,20,.86) 25%,rgba(13,17,20,.14) 65%),linear-gradient(0deg,#0D1114 0%,transparent 70%),#0D1114 url('./assets/umbral-cosmo-hd.webp') center top/contain no-repeat;
 }
 @media(max-width:660px){
  #landing.art-cover{
-  background:linear-gradient(0deg,#0D1114 12%,rgba(13,17,20,.90) 38%,transparent 100%),#0D1114 url('./assets/umbral-cosmo.webp') 60% center/cover no-repeat;
+  background:linear-gradient(0deg,#0D1114 12%,rgba(13,17,20,.90) 38%,transparent 100%),#0D1114 url('./assets/umbral-cosmo-hd.webp') center 12vh/contain no-repeat;
  }
 }
 
@@ -104,7 +104,7 @@ h1{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:clamp(
   </div>
   <p id="status" role="status">Comprobando compatibilidad WebXR…</p>
   <div id="about" hidden>Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. El visitante no crea este universo: entra en relación con él.</div>
-  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">landing-umbral-25d-r13</span></p>
+  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">landing-umbral-25d-r14</span></p>
  </div>
 </main>
 <button id="exitVR">SALIR DE VR</button>
@@ -168,7 +168,12 @@ const mineralEnvironment = new THREE.CanvasTexture(reflectionCanvas);
 mineralEnvironment.mapping=THREE.EquirectangularReflectionMapping;
 mineralEnvironment.colorSpace=THREE.SRGBColorSpace;
 camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.02,110);camera.position.set(0,1.6,0);
-renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+try{
+ renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+}catch(error){
+ setStatus(lang.value==='es'?'WebGL no está disponible en este navegador.':'WebGL is unavailable in this browser.');
+ throw error;
+}
 renderer.xr.enabled=true;renderer.xr.setFramebufferScaleFactor(.82);renderer.setPixelRatio(Math.min(devicePixelRatio,1));renderer.setSize(innerWidth,innerHeight);
 renderer.domElement.className='webgl';document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xD8D5CF,0x333b34,1.6));
@@ -641,14 +646,13 @@ encounterWorld.add(vestibuleLayers);
 const useSpatialLayers=new URLSearchParams(location.search).get('entrada')!=='3d' && !useBaselineNacre;
 if(!useSpatialLayers)landing.classList.remove('art-cover');
 let vestibuleLayersReady=false;
-if(useSpatialLayers){
- new THREE.TextureLoader().load('./assets/umbral-cosmo.webp',texture=>{
+const vestibuleReady=useSpatialLayers ? new Promise(resolve=>{
+ new THREE.TextureLoader().load('./assets/umbral-cosmo-hd.webp',texture=>{
   texture.colorSpace=THREE.SRGBColorSpace;
   texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
   const layers=[
    // center azimuth, angular width, distance, center height, height, UV start, UV width, intensity
-   [-.54,1.26,3.9,.56,2.85,0,.53,.88],
-   [ .69,1.15,4.5,.16,2.90,.60,.40,.90],
+   [ .04,2.00,4.2,.45,2.84,0,1,.97],
    [-1.76,1.07,3.1,.29,2.34,.58,.42,.69],
    [ 1.93,1.18,3.4,.69,2.65,0,.43,.64],
    [ 2.93,1.26,5.8,.05,3.72,.53,.47,.59],
@@ -706,12 +710,14 @@ if(useSpatialLayers){
    vestibuleLayers.add(layer);
   }
   vestibuleLayersReady=true;
-  $('revision').textContent='landing-umbral-25d-r13 · capas listas';
+  $('revision').textContent='landing-umbral-25d-r14 · capas listas';
+  resolve();
  },undefined,error=>{
-  $('revision').textContent='landing-umbral-25d-r13 · escena 3D de respaldo';
+  $('revision').textContent='landing-umbral-25d-r14 · escena 3D de respaldo';
   console.warn('[Cosmo Fungi] Umbral 2.5D:',error);
+  resolve();
  });
-}
+}) : Promise.resolve();
 
 const mineralForms = [
  {
@@ -993,7 +999,7 @@ renderer.setAnimationLoop((now,frame)=>{
    encounterMeasured=true;
    const ordered=frameIntervals.slice().sort((a,b)=>a-b);
    if(ordered.length)console.info('[Cosmo Fungi] Entrega de cuadros XR', {
-    revision:'landing-umbral-25d-r13', samples:ordered.length,
+    revision:'landing-umbral-25d-r14', samples:ordered.length,
     medianMs:ordered[Math.floor(ordered.length*.5)],
     p95Ms:ordered[Math.floor(ordered.length*.95)]
    });
@@ -1111,7 +1117,7 @@ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updat
 if(!navigator.xr){setStatus(t().unsupported)}
 else try{
  const ok=await navigator.xr.isSessionSupported('immersive-vr');
- if(ok)await nacreReady;
+ if(ok)await Promise.all([nacreReady,vestibuleReady]);
  enter.disabled=!ok;setStatus(ok?t().ready:t().unsupported);
 }catch(error){setStatus('WebXR: '+error.message)}
 enter.addEventListener('click',async()=>{
