@@ -66,8 +66,8 @@ body.invr #exitVR{display:none}
 const $=id=>document.getElementById(id);
 const enter=$('enter'),landing=$('landing'),status=$('status'),lang=$('lang'),subs=$('subs'),exitVR=$('exitVR');
 const copy={
- es:{tagline:'Un universo que existe antes de nuestra mirada.',enter:'ENTRAR A LA EXPERIENCIA',about:'SOBRE LA OBRA',lab:'LABORATORIO VR',language:'Idioma',subtitles:'Subtítulos',ready:'Listo para Meta Quest 3. Entra para ver el vestíbulo VR.',unsupported:'Este navegador no permite VR inmersiva. Prueba en Meta Quest Browser.',loading:'Preparando experiencia inmersiva…',aboutText:'Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. El visitante no crea este universo: entra en relación con él.',menuTitle:'COSMO FUNGI',menuSubtitle:'Un universo que existe antes de nuestra mirada.',explore:'EXPLORAR EL ENCUENTRO',languageVR:'IDIOMA: ',subsVR:'SUBTÍTULOS: ',exit:'SALIR DE VR',hint:'Acerca la mano al elemento · Selecciona con el índice o el controlador',encounter:'Este mundo ya estaba aquí.',encounter2:'Su existencia no depende de nuestra mirada.',back:'VOLVER AL MENÚ'},
- en:{tagline:'A universe that exists before our gaze.',enter:'ENTER THE EXPERIENCE',about:'ABOUT THE WORK',lab:'VR LAB',language:'Language',subtitles:'Subtitles',ready:'Ready for Meta Quest 3. Enter the VR vestibule.',unsupported:'Immersive VR is not available here. Open in Meta Quest Browser.',loading:'Preparing immersive experience…',aboutText:'An immersive experience of speculative nature, inspired by the autopoiesis of Humberto Maturana and Francisco Varela. The visitor does not create this universe: they enter into relationship with it.',menuTitle:'COSMO FUNGI',menuSubtitle:'A universe that exists before our gaze.',explore:'EXPLORE THE ENCOUNTER',languageVR:'LANGUAGE: ',subsVR:'SUBTITLES: ',exit:'EXIT VR',hint:'Approach the object with your hand · Select with index finger or controller',encounter:'This world was already here.',encounter2:'Its existence does not depend on our gaze.',back:'BACK TO MENU'}
+ es:{tagline:'Un universo que existe antes de nuestra mirada.',enter:'ENTRAR A LA EXPERIENCIA',about:'SOBRE LA OBRA',lab:'LABORATORIO VR',language:'Idioma',subtitles:'Subtítulos',ready:'Listo para Meta Quest 3. Entra para ver el vestíbulo VR.',unsupported:'Este navegador no permite VR inmersiva. Prueba en Meta Quest Browser.',loading:'Preparando experiencia inmersiva…',aboutText:'Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. El visitante no crea este universo: entra en relación con él.',menuTitle:'COSMO FUNGI',menuSubtitle:'Un universo que existe antes de nuestra mirada.',explore:'EXPLORAR EL ENCUENTRO',languageVR:'IDIOMA: ',subsVR:'SUBTÍTULOS: ',exit:'SALIR DE VR',hint:'Acerca la mano al elemento · Selecciona con pinza o controlador',encounter:'Este mundo ya estaba aquí.',encounter2:'Su existencia no depende de nuestra mirada.',back:'VOLVER AL MENÚ'},
+ en:{tagline:'A universe that exists before our gaze.',enter:'ENTER THE EXPERIENCE',about:'ABOUT THE WORK',lab:'VR LAB',language:'Language',subtitles:'Subtitles',ready:'Ready for Meta Quest 3. Enter the VR vestibule.',unsupported:'Immersive VR is not available here. Open in Meta Quest Browser.',loading:'Preparing immersive experience…',aboutText:'An immersive experience of speculative nature, inspired by the autopoiesis of Humberto Maturana and Francisco Varela. The visitor does not create this universe: they enter into relationship with it.',menuTitle:'COSMO FUNGI',menuSubtitle:'A universe that exists before our gaze.',explore:'EXPLORE THE ENCOUNTER',languageVR:'LANGUAGE: ',subsVR:'SUBTITLES: ',exit:'EXIT VR',hint:'Approach the object with your hand · Select with a pinch or controller',encounter:'This world was already here.',encounter2:'Its existence does not depend on our gaze.',back:'BACK TO MENU'}
 };
 try{lang.value=sessionStorage.getItem('autoXR.language')||'es';subs.checked=sessionStorage.getItem('autoXR.subtitles')!=='false'}catch{}
 let mode='menu',session=null,vrReady=false,menuReady=false,menuRoot,menuButtons=[],sculpture,sculptureGroup,renderer,camera,scene,backButton,caption,handFactory;
@@ -111,23 +111,50 @@ const skyMat=new THREE.ShaderMaterial({
  vec3 d=normalize(vDir);
  float n=noise(d*4.0+vec3(uTime*.005,0.,0.));
  float n2=noise(d*9.0+vec3(0.,uTime*.004,0.));
- vec3 col=vec3(.051,.067,.078);
+ vec3 col=vec3(.034,.049,.054);
  col=mix(col,vec3(.19,.21,.18),smoothstep(.54,.82,n)*.42);
  col=mix(col,vec3(.24,.19,.24),smoothstep(.56,.83,n2)*.38);
  col+=vec3(.11,.085,.075)*pow(max(0.,1.-abs(d.y+.20)),3.)*(n*.4);
+ float veil=smoothstep(.40,.82,noise(d*2.15+vec3(2.0,1.0,0.0)));
+ col+=vec3(.048,.063,.052)*veil;
  gl_FragColor=vec4(col,1.);
  }`
 });
 const sky=new THREE.Mesh(new THREE.SphereGeometry(65,48,24),skyMat);sky.frustumCulled=false;scene.add(sky);
+function organicGeometry(radius, phase, elongated) {
+ const geometry = new THREE.IcosahedronGeometry(radius, 5);
+ const positions = geometry.getAttribute('position');
+ const point = new THREE.Vector3();
+ for (let i = 0; i < positions.count; i++) {
+  point.fromBufferAttribute(positions, i).normalize();
+  const folds = Math.sin(5 * point.x + 4 * point.z + phase)
+    * Math.cos(6 * point.y - 3 * point.z);
+  const ridges = Math.sin(16 * point.y + 4 * Math.sin(5 * point.x + phase));
+  const scale = radius * (1 + .17 * folds + .045 * ridges);
+  positions.setXYZ(i, point.x * scale, point.y * scale * elongated, point.z * scale);
+ }
+ geometry.computeVertexNormals();
+ return geometry;
+}
 const ambientForms=[];
-for(const [x,y,z,col,size] of [[-2.6,1.7,-4.4,0xC98D72,.65],[2.45,1.2,-4.9,0x7E9A7A,.75],[.3,2.8,-5.5,0xC7B8D9,.65]]){
- const mesh=new THREE.Mesh(new THREE.DodecahedronGeometry(size,2),new THREE.MeshStandardMaterial({color:col,roughness:.78,metalness:.08,flatShading:true,transparent:true,opacity:.38,depthWrite:false}));
- mesh.position.set(x,y,z);scene.add(mesh);ambientForms.push(mesh);
+for (const [x,y,z,color,size,phase,elongated] of [
+ [-2.5,1.5,-4.4,0xB47C6C,.66,.4,1.25],
+ [2.35,1.22,-4.65,0x647F66,.64,2.3,1.54],
+ [.35,2.65,-5.5,0xB8A6BF,.62,4.2,.72]
+]) {
+ const material = new THREE.MeshStandardMaterial({
+  color, roughness:.59, metalness:.14, emissive:color, emissiveIntensity:.055
+ });
+ const mesh = new THREE.Mesh(organicGeometry(size, phase, elongated), material);
+ mesh.position.set(x,y,z);
+ mesh.rotation.z = phase * .28;
+ mesh.userData.restY = y;
+ scene.add(mesh);
+ ambientForms.push(mesh);
 }
 sculptureGroup=new THREE.Group();scene.add(sculptureGroup);
-const sculptMat=new THREE.MeshStandardMaterial({color:0xA58FA8,roughness:.38,metalness:.18,flatShading:true,emissive:0x342639,emissiveIntensity:.2});
-const geo=new THREE.IcosahedronGeometry(.29,3);sculpture=new THREE.Mesh(geo,sculptMat);sculptureGroup.add(sculpture);
-const ring=new THREE.Mesh(new THREE.TorusGeometry(.43,.008,6,64),new THREE.MeshBasicMaterial({color:0xD7A25C,transparent:true,opacity:.35}));ring.rotation.x=.56;sculptureGroup.add(ring);
+const sculptMat=new THREE.MeshStandardMaterial({color:0xA58FA8,roughness:.38,metalness:.18,emissive:0x342639,emissiveIntensity:.2});
+const geo=organicGeometry(.29, 1.35, 1.23);sculpture=new THREE.Mesh(geo,sculptMat);sculptureGroup.add(sculpture);
 const innerLight=new THREE.PointLight(0xD7A25C,0,1.8);sculptureGroup.add(innerLight);
 menuRoot=new THREE.Group();scene.add(menuRoot);
 const raycaster=new THREE.Raycaster(),tempVec=new THREE.Vector3(),pos=new THREE.Vector3(),orient=new THREE.Quaternion(),horizontal=new THREE.Vector3(),localTip=new THREE.Vector3();
@@ -147,7 +174,7 @@ for(let i=0;i<2;i++){
 }
 function textPanel(content,w,h,size=52,color='#D8D5CF',background=null){
  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256;
- const ctx=canvas.getContext('2d');if(background){ctx.fillStyle=background;ctx.fillRect(0,0,1024,256)}
+ const ctx=canvas.getContext('2d');if(background){ctx.fillStyle=background;ctx.beginPath();ctx.roundRect(3,3,1018,250,36);ctx.fill();ctx.strokeStyle='#858F82';ctx.lineWidth=5;ctx.stroke()}
  ctx.fillStyle=color;ctx.font='600 '+size+'px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
  const lines=Array.isArray(content)?content:[content];lines.forEach((str,i)=>ctx.fillText(str,512,128+(i-(lines.length-1)/2)*77,960));
  const tx=new THREE.CanvasTexture(canvas);tx.colorSpace=THREE.SRGBColorSpace;
@@ -161,15 +188,18 @@ function clearMenu(){
  menuButtons=[];
 }
 function addLine(label,y,w=.95){
- const m=textPanel(label,w,.20,38);m.position.set(-.49,y,0);menuRoot.add(m);
+ const m=textPanel(label,w,.17,label==='COSMO FUNGI'?106:55);m.position.set(-.49,y,0);menuRoot.add(m);
 }
 function addButton(action,label,y){
- const m=textPanel(label,1.38,.225,38,'#0D1114','#D8D5CF');
+ const primary = action === 'explore';
+ const m=textPanel(label,1.22,.19,58,primary?'#111815':'#F1EAE1',primary?'#BCC8B7':'#202B29');
  m.position.set(-.49,y,.012);m.userData.action=action;menuRoot.add(m);
  menuButtons.push({mesh:m,action});return m;
 }
 function rebuildMenu(){
- clearMenu();let p=t();
+ clearMenu();caption=null;let p=t();
+ const backing=textPanel('',1.68,1.94,40,'#D8D5CF','#101817');
+ backing.position.set(-.49,-.30,-.018);menuRoot.add(backing);
  if(mode==='menu'){
   addLine('AUTOPOIESIS XR',.54,1.65);
   addLine(p.menuTitle,.32,1.65);
@@ -203,7 +233,7 @@ function positionWorld(){
  const yaw=Math.atan2(-horizontal.x,-horizontal.z);
  const right=new THREE.Vector3(1,0,0).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
  menuRoot.position.copy(pos).addScaledVector(horizontal,1.65);
- menuRoot.position.y=pos.y+.24;
+ menuRoot.position.y=pos.y+.31;
  menuRoot.rotation.set(0,yaw,0);
  // The reactive object sits within arm's reach and to the user's right.
  sculptureGroup.position.copy(pos).addScaledVector(horizontal,.72).addScaledVector(right,.43);
@@ -222,7 +252,7 @@ let previous=performance.now();
 renderer.setAnimationLoop((now,frame)=>{
  const dt=Math.min((now-previous)/1000,.05);previous=now;const time=now*.001;
  skyMat.uniforms.uTime.value=time;
- ambientForms.forEach((m,i)=>{m.rotation.y+=dt*(.09+i*.035);m.rotation.x+=dt*.035;m.position.y+=Math.sin(time*.45+i)*dt*.025});
+ ambientForms.forEach((m,i)=>{m.rotation.y+=dt*(.09+i*.035);m.rotation.x+=dt*.035;m.position.y=m.userData.restY+Math.sin(time*.45+i)*.07});
  const isVR=renderer.xr.isPresenting;
  menuRoot.visible=isVR;
  sculptureGroup.visible=isVR;
@@ -276,8 +306,6 @@ renderer.setAnimationLoop((now,frame)=>{
   sculpture.rotation.y+=dt*(.15+proximity*.35);
   sculptMat.emissiveIntensity=.20+proximity*.6+touched*.4+impulse*.5;
   innerLight.intensity=proximity*7+impulse*10;
-  ring.rotation.z+=dt*.14;
-  ring.material.opacity=.25+proximity*.5+impulse*.18;
   if(mode==='encounter' && subs.checked){
    // Cues displayed as spatial captions; always derived from the same scene time.
    if(!caption) {
