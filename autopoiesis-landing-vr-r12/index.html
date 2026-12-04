@@ -70,6 +70,15 @@ h1{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:clamp(
 .subtitle{display:block;margin-top:.55em;font-family:"DM Sans",system-ui,sans-serif;font-size:clamp(15px,2vw,23px);font-weight:500;line-height:1.25;letter-spacing:.22em;text-transform:uppercase;color:#EBD1BF}
 #landing{background:linear-gradient(90deg,rgba(13,17,20,.95),rgba(13,17,20,.66) 40%,transparent 80%),linear-gradient(0deg,#0D1114,transparent 72%)}
 @media(max-width:660px){#landing{background:linear-gradient(0deg,#0D1114 10%,rgba(13,17,20,.92) 45%,transparent 100%)}}
+#landing.art-cover{
+ background:linear-gradient(90deg,rgba(13,17,20,.98) 0%,rgba(13,17,20,.86) 25%,rgba(13,17,20,.14) 65%),linear-gradient(0deg,#0D1114 0%,transparent 70%),#0D1114 url('./assets/umbral-cosmo.webp') 72% center/cover no-repeat;
+}
+@media(max-width:660px){
+ #landing.art-cover{
+  background:linear-gradient(0deg,#0D1114 12%,rgba(13,17,20,.90) 38%,transparent 100%),#0D1114 url('./assets/umbral-cosmo.webp') 60% center/cover no-repeat;
+ }
+}
+
 </style>
 <script type="importmap">{"imports":{
 "three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
@@ -77,7 +86,7 @@ h1{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:clamp(
 }}</script>
 </head>
 <body>
-<main id="landing">
+<main id="landing" class="art-cover">
  <div class="layout">
   <div class="eyebrow">OKTOPUS ART STUDIO</div>
   <h1>Autopoesis<span class="subtitle">Cosmo Fungi</span></h1>
@@ -95,7 +104,7 @@ h1{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:clamp(
   </div>
   <p id="status" role="status">Comprobando compatibilidad WebXR…</p>
   <div id="about" hidden>Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. El visitante no crea este universo: entra en relación con él.</div>
-  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">landing-umbral-25d-r12</span></p>
+  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">landing-umbral-25d-r13</span></p>
  </div>
 </main>
 <button id="exitVR">SALIR DE VR</button>
@@ -630,6 +639,7 @@ const vestibuleLayers=new THREE.Group();
 vestibuleLayers.visible=false;
 encounterWorld.add(vestibuleLayers);
 const useSpatialLayers=new URLSearchParams(location.search).get('entrada')!=='3d' && !useBaselineNacre;
+if(!useSpatialLayers)landing.classList.remove('art-cover');
 let vestibuleLayersReady=false;
 if(useSpatialLayers){
  new THREE.TextureLoader().load('./assets/umbral-cosmo.webp',texture=>{
@@ -696,7 +706,11 @@ if(useSpatialLayers){
    vestibuleLayers.add(layer);
   }
   vestibuleLayersReady=true;
- },undefined,error=>console.warn('[Cosmo Fungi] Umbral 2.5D:',error));
+  $('revision').textContent='landing-umbral-25d-r13 · capas listas';
+ },undefined,error=>{
+  $('revision').textContent='landing-umbral-25d-r13 · escena 3D de respaldo';
+  console.warn('[Cosmo Fungi] Umbral 2.5D:',error);
+ });
 }
 
 const mineralForms = [
@@ -979,7 +993,7 @@ renderer.setAnimationLoop((now,frame)=>{
    encounterMeasured=true;
    const ordered=frameIntervals.slice().sort((a,b)=>a-b);
    if(ordered.length)console.info('[Cosmo Fungi] Entrega de cuadros XR', {
-    revision:'landing-umbral-25d-r12', samples:ordered.length,
+    revision:'landing-umbral-25d-r13', samples:ordered.length,
     medianMs:ordered[Math.floor(ordered.length*.5)],
     p95Ms:ordered[Math.floor(ordered.length*.95)]
    });
