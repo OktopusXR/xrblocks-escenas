@@ -34,6 +34,39 @@ a{color:#d2d9d7}
 #exitVR{display:none;position:fixed;bottom:10px;left:10px;z-index:20;font-size:12px;padding:8px 12px;background:#20272a;color:#f2efec}
 body.invr #exitVR{display:none}
 @media(max-height:600px){.layout{max-height:94vh;overflow-y:auto}h1{font-size:clamp(36px,8vh,65px);margin:9px 0}.lede{margin-bottom:15px}}
+
+/* The cover and the vestibule share palette and type. */
+#landing{
+ justify-content:flex-start;
+ align-items:flex-end;
+ overflow:auto;
+ padding:clamp(26px,6.5vw,110px);
+ background:
+  linear-gradient(90deg,rgba(13,17,20,.97) 0%,rgba(13,17,20,.81) 36%,rgba(13,17,20,.18) 78%),
+  linear-gradient(0deg,rgba(13,17,20,.96),transparent 58%),
+  radial-gradient(ellipse at 73% 30%,rgba(101,77,107,.20),transparent 58%);
+}
+.layout{width:min(100%,730px);max-height:none;overflow:visible}
+.eyebrow{font-family:"DM Sans",system-ui,sans-serif;color:#EBD1BF}
+h1{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:clamp(76px,13vw,174px);letter-spacing:-.042em;line-height:.82;margin:22px 0 24px;color:#F0E0D2}
+.lede{font-family:"DM Sans",system-ui,sans-serif;font-size:clamp(16px,2.1vw,23px);max-width:32ch;margin-bottom:23px}
+.actions button,.actions a{font-family:"DM Sans",system-ui,sans-serif;font-size:12px;letter-spacing:.07em}
+.actions button:not(.primary),.actions a{border:0;text-decoration:none}
+.actions .primary{border-radius:100px;background:#E7D5C6;border-color:#E7D5C6;color:#1B1C1A}
+.actions button:not(:disabled):hover,.actions a:hover{filter:brightness(1.18)}
+@media(max-width:660px){
+ #landing{
+  align-items:safe end;
+  background:
+   linear-gradient(0deg,#0D1114 4%,rgba(13,17,20,.92) 36%,rgba(13,17,20,.24) 100%),
+   radial-gradient(ellipse at 72% 20%,rgba(101,77,107,.25),transparent 70%);
+ }
+ h1{font-size:clamp(63px,16vw,100px)}
+}
+@media(max-height:650px){
+ #landing{align-items:safe center;padding-block:24px}
+ h1{font-size:clamp(62px,11vw,112px)}
+}
 </style>
 <script type="importmap">{"imports":{
 "three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
@@ -44,7 +77,7 @@ body.invr #exitVR{display:none}
 <main id="landing">
  <div class="layout">
   <div class="eyebrow">AUTOPOIESIS XR · OKTOPUS ART STUDIO</div>
-  <h1>COSMO FUNGI</h1>
+  <h1>Cosmo Fungi</h1>
   <p class="lede" id="tagline">Un universo que existe antes de nuestra mirada.</p>
   <div class="options">
    <label><span id="langLabel">Idioma</span>
@@ -59,7 +92,7 @@ body.invr #exitVR{display:none}
   </div>
   <p id="status" role="status">Comprobando compatibilidad WebXR…</p>
   <div id="about" hidden>Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. El visitante no crea este universo: entra en relación con él.</div>
-  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">encuentro-membranas-r4</span></p>
+  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">landing-abismo-r5</span></p>
  </div>
 </main>
 <button id="exitVR">SALIR DE VR</button>
@@ -532,7 +565,7 @@ function rebuildMenu(){
  caption=null;
  const p=t();
  if(mode==='menu'){
-  addLine('Cosmo Fungi',0,.55,1.58,.25,168,'#E6DCD0');
+  addLine('Cosmo Fungi',0,.52,1.65,.27,171,'#F0E0D2');
   addButton('explore',lang.value==='es'?'Entrar al Encuentro   →':'Enter the Encounter   →',0,-.66,1.24,.22);
   addButton('language',lang.value==='es'?'ES · EN':'EN · ES',-.46,-.90,.28,.13);
   addButton('subtitles',p.subsVR+(subs.checked?'ON':'OFF'),0,-.90,.56,.13);
@@ -600,7 +633,7 @@ renderer.setAnimationLoop((now,frame)=>{
    encounterMeasured=true;
    const ordered=frameIntervals.slice().sort((a,b)=>a-b);
    if(ordered.length)console.info('[Cosmo Fungi] Entrega de cuadros XR', {
-    revision:'encuentro-membranas-r4', samples:ordered.length,
+    revision:'landing-abismo-r5', samples:ordered.length,
     medianMs:ordered[Math.floor(ordered.length*.5)],
     p95Ms:ordered[Math.floor(ordered.length*.95)]
    });
@@ -616,16 +649,20 @@ renderer.setAnimationLoop((now,frame)=>{
  const isVR=renderer.xr.isPresenting;
  menuRoot.visible=isVR;
  if(!isVR)focusDot.visible=false;
- const showMembranes=isVR && mode==='encounter' && !useBaselineNacre;
+ const showMembranes=!isVR || !useBaselineNacre;
  membraneField.visible=showMembranes;
  for(const {group} of mineralForms)group.visible=!showMembranes;
  for(const {mesh,phase,restRoll} of membranes){
   mesh.rotation.z=restRoll+.026*Math.sin(time*.29+phase);
   mesh.material.uniforms.time.value=time+phase;
-  mesh.material.uniforms.reveal.value=sceneReveal;
+  mesh.material.uniforms.reveal.value=mode==='menu'?.88:Math.max(.88,sceneReveal);
  }
- encounterWorld.visible=isVR;
- sculptureGroup.visible=isVR && mode==='menu';
+ if(!isVR){
+  encounterWorld.position.set(innerWidth<660?.1:1.28,1.78,0);
+  encounterWorld.rotation.set(0,0,0);
+ }
+ encounterWorld.visible=true;
+ sculptureGroup.visible=isVR && mode==='menu' && useBaselineNacre;
  if(isVR){
   if(!menuPlaced && frame){positionWorld();menuPlaced=true;}
   sky.position.copy(renderer.xr.getCamera(camera).getWorldPosition(tempVec));
