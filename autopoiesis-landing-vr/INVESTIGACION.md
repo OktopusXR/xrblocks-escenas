@@ -174,3 +174,9 @@ if j == 0:
 ```
 
 Pendiente comparación en pantalla con pigmento y luz y luego en Quest. La lectura se refiere a proyecciones de malla a ocho azimuts y dos alturas, sin garantía para todos los ángulos intermedios.
+
+## 4 de diciembre · Lectura visual del ensayo de Jade
+
+Rendericé seis imágenes en Blender Workbench a 384 × 384, cámara ortográfica de 3,1 unidades a distancia horizontal 4 y altura 0,65, objetivo z=0,18, azimuts 0°, 90° y 135°. Comparé base y estrato 0 rotado +1 radián bajo iluminación de estudio y material Jade idénticos. Inspeccioné las imágenes de perfil a 90° y la variante a 135°. El perfil confirma visualmente que la rotación deja una apertura amplia visible. A 135° la variante exhibe huecos diferenciados. En ambas versiones las secciones redondas uniformes hacen que la forma se lea como aros gruesos enlazados. La mejora en apertura sirve para escoger la topología, y la lectura ornamental todavía pide trabajo de dirección artística.
+
+Para el siguiente candidato, conservar el ángulo de la variante seleccionada, aplanar secciones en zonas específicas y variar grosor por estrato. Guiar una transición continua entre costra opaca y velo nacarado en un borde, evitando tapar las cavidades. Reducir los brillos amplios que acentúan el aspecto tubular. Repetir la vista de perfil con el mismo encuadre. Las imágenes son previsualizaciones de modelado de Blender. Sin A/B contra r9 en Three.js y sin prueba de Quest o medición de FPS.
