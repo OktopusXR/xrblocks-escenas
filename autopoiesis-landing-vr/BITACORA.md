@@ -125,3 +125,8 @@ Plan de implementación detallado: [BRIEF.md](./BRIEF.md).
 
 - Escena guardada en `776efb8714e714d4c140670e6fa1b85b6a32fc61`, a partir del documento maestro y el storyboard de Drive. Coral tiene pliegues terracota, Jade tiene cuerpos salvia entrelazados y Nácar tiene capas perladas. Los tres volúmenes poseen aperturas y ritmos autónomos. Al iniciar El Encuentro, la luz los revela gradualmente y los controles quedan abajo.
 - Se conserva la sesión WebXR, el seguimiento de manos y la portada. Verificada la sintaxis del módulo y su contenido en GitHub. Pendientes la publicación de esta revisión y la evaluación física de luz, escala, lectura y rendimiento en Quest 3.
+
+### 3 dic 2026 · Acabado de dirección de arte
+
+- En `bf52ca463b5e0ba24b8d574a68ff4a0dc806e404` se refinó la lectura de los estratos minerales, el contraste tipográfico, la iluminación gradual de El Encuentro y el fundido de subtítulos. Se reutilizan dos luces de escena para esa transición.
+- Sintaxis del módulo verificada. La valoración de acabado y fluidez sigue pendiente en Quest 3, con la revisión publicada.
