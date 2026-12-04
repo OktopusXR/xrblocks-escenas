@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0D1114">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600&amp;family=Instrument+Serif&amp;display=swap">
 <title>COSMO FUNGI | AUTOPOIESIS XR</title>
 <style>
 :root{color-scheme:dark;--bg:#0D1114;--pearl:#D8D5CF;--sage:#7E9A7A;--mauve:#A58FA8;--amber:#D7A25C}
@@ -87,8 +88,31 @@ $('aboutBtn').addEventListener('click',()=>{$('about').hidden=!$('about').hidden
 lang.addEventListener('change',refreshDOM);subs.addEventListener('change',refreshDOM);
 refreshDOM();
 const THREE=await import('three');
+const typefaceReady = Promise.allSettled([
+ document.fonts.load('116px "Instrument Serif"'),
+ document.fonts.load('600 65px "DM Sans"')
+]);
+typefaceReady.then(() => { if (menuReady) rebuildMenu(); });
 const {XRHandModelFactory}=await import('three/addons/webxr/XRHandModelFactory.js');
 scene=new THREE.Scene();scene.background=new THREE.Color('#0D1114');
+
+// Static reflection cards give the minerals a readable specular edge in stereo.
+const reflectionCanvas = document.createElement('canvas');
+reflectionCanvas.width=256;
+reflectionCanvas.height=128;
+const reflection = reflectionCanvas.getContext('2d');
+reflection.fillStyle='#252A2A';
+reflection.fillRect(0,0,256,128);
+for (const [x,y,r,color] of [[61,34,47,'#E2DADC'],[176,43,39,'#C9B6D7'],[215,74,32,'#D5AA83']]) {
+ const gradient=reflection.createRadialGradient(x,y,0,x,y,r);
+ gradient.addColorStop(0,color);
+ gradient.addColorStop(1,'#252A2A00');
+ reflection.fillStyle=gradient;
+ reflection.fillRect(x-r,y-r,r*2,r*2);
+}
+const mineralEnvironment = new THREE.CanvasTexture(reflectionCanvas);
+mineralEnvironment.mapping=THREE.EquirectangularReflectionMapping;
+mineralEnvironment.colorSpace=THREE.SRGBColorSpace;
 camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.02,110);camera.position.set(0,1.6,0);
 renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.xr.enabled=true;renderer.xr.setFramebufferScaleFactor(.82);renderer.setPixelRatio(Math.min(devicePixelRatio,1));renderer.setSize(innerWidth,innerHeight);
@@ -189,10 +213,17 @@ const mineralForms = [
 ].map((shape, index) => {
  const group = new THREE.Group();
  const geometry = mineralShell(shape);
- const material = new THREE.MeshStandardMaterial({
-  vertexColors:true, roughness:shape.roughness, metalness:.10 + index * .12,
-  side:THREE.DoubleSide, emissive:shape.inner, emissiveIntensity:.045
- });
+ const materialOptions = {
+  vertexColors:true, roughness:shape.roughness, metalness:.06 + index * .10,
+  side:THREE.DoubleSide, emissive:shape.inner, emissiveIntensity:.045,
+  envMap:mineralEnvironment, envMapIntensity:.70
+ };
+ const material = index===2
+  ? new THREE.MeshPhysicalMaterial({
+   ...materialOptions, clearcoat:.38, clearcoatRoughness:.32,
+   iridescence:.32, iridescenceIOR:1.34, iridescenceThicknessRange:[160,320]
+  })
+  : new THREE.MeshStandardMaterial(materialOptions);
  const layers = [
   [
    [0,0,0, ...shape.tilt, 0, 1],
@@ -238,28 +269,38 @@ const geo=organicGeometry(.29, 1.35, 1.23);sculpture=new THREE.Mesh(geo,sculptMa
 const innerLight=new THREE.PointLight(0xD7A25C,0,1.8);sculptureGroup.add(innerLight);
 menuRoot=new THREE.Group();scene.add(menuRoot);
 const raycaster=new THREE.Raycaster(),tempVec=new THREE.Vector3(),pos=new THREE.Vector3(),orient=new THREE.Quaternion(),horizontal=new THREE.Vector3(),localTip=new THREE.Vector3();
-let controllers=[],trackedHands=[];
+const controllers=[];
+const pointerOrigin=new THREE.Vector3(),pointerDirection=new THREE.Vector3(),pointerRotation=new THREE.Quaternion();
+let pointedButton=null;
 handFactory=new XRHandModelFactory();
 for(let i=0;i<2;i++){
- const hand=renderer.xr.getHand(i);hand.add(handFactory.createHandModel(hand,'spheres'));scene.add(hand);trackedHands.push(hand);
+ const hand=renderer.xr.getHand(i);hand.add(handFactory.createHandModel(hand,'spheres'));scene.add(hand);
  const controller=renderer.xr.getController(i);scene.add(controller);controllers.push(controller);
+ controller.addEventListener('connected', event => { controller.userData.inputSource=event.data; });
+ controller.addEventListener('disconnected', () => { controller.userData.inputSource=null; });
  controller.addEventListener('selectstart',()=>{
   if(!renderer.xr.isPresenting)return;
-  tempVec.setFromMatrixPosition(controller.matrixWorld);
-  const direction=new THREE.Vector3(0,0,-1).applyQuaternion(controller.getWorldQuaternion(new THREE.Quaternion()));
-  raycaster.set(tempVec,direction);
-  const hits=raycaster.intersectObjects(menuButtons.map(x=>x.mesh),false);
-  if(hits.length)selectAction(hits[0].object.userData.action);
+  if(controller.userData.inputSource?.hand)return;
+  const hit=controllerTarget(controller);
+  if(hit)selectAction(hit.userData.action);
  });
+}
+function controllerTarget(controller){
+ controller.getWorldPosition(pointerOrigin);
+ controller.getWorldQuaternion(pointerRotation);
+ pointerDirection.set(0,0,-1).applyQuaternion(pointerRotation);
+ raycaster.set(pointerOrigin,pointerDirection);
+ return raycaster.intersectObjects(menuButtons,false)[0]?.object;
 }
 function textPanel(content,w,h,size=52,color='#D8D5CF',background=null){
  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256;
  const ctx=canvas.getContext('2d');if(background){ctx.fillStyle=background;ctx.beginPath();ctx.roundRect(4,4,1016,248,82);ctx.fill();ctx.strokeStyle='#8A8173';ctx.lineWidth=3;ctx.stroke()}
  ctx.fillStyle=color;
- ctx.font=content==='COSMO FUNGI' ? `500 ${size}px Georgia, serif` : `500 ${size}px system-ui, sans-serif`;
+ ctx.font=content==='Cosmo Fungi' ? `${size}px "Instrument Serif", Georgia, serif` : `600 ${size}px "DM Sans", system-ui, sans-serif`;
  ctx.textAlign='center';ctx.textBaseline='middle';
  const lines=Array.isArray(content)?content:[content];lines.forEach((str,i)=>ctx.fillText(str,512,128+(i-(lines.length-1)/2)*77,960));
  const tx=new THREE.CanvasTexture(canvas);tx.colorSpace=THREE.SRGBColorSpace;
+ tx.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
  return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,side:THREE.DoubleSide}));
 }
 function clearMenu(){
@@ -276,13 +317,13 @@ function addLine(label,x,y,width,height,size,color='#D8D5CF'){
  menuRoot.add(line);
 }
 function addButton(action,label,x,y,width,height){
- const mesh = textPanel(label,width,height,action==='explore'?76:66,
-  action==='explore'?'#F0E5D4':'#D8D5CF',action==='explore'?'#1B2424':null);
+ const mesh = textPanel(label,width,height,action==='explore'?82:74,
+  '#F0E9DD',action==='explore'?'#272F2D':null);
  mesh.position.set(x,y,.012);
  mesh.userData.action=action;
  mesh.renderOrder=3;
  menuRoot.add(mesh);
- menuButtons.push({mesh,action});
+ menuButtons.push(mesh);
 }
 function rebuildMenu(){
  clearMenu();
@@ -291,7 +332,7 @@ function rebuildMenu(){
  if(mode==='menu'){
   const x=-.36;
   addLine('AUTOPOIESIS XR',x,.32,.83,.10,59,'#BFB4A9');
-  addLine(p.menuTitle,x,.14,1.27,.20,129);
+  addLine('Cosmo Fungi',x,.14,1.38,.22,168);
   addLine(p.menuSubtitle,x,-.04,1.25,.105,60);
   addButton('explore',p.explore+'  →',x,-.26,1.08,.18);
   addButton('language',lang.value.toUpperCase(),x-.38,-.48,.24,.135);
@@ -360,6 +401,11 @@ renderer.setAnimationLoop((now,frame)=>{
   if(!menuPlaced && frame){positionWorld();menuPlaced=true;}
   sky.position.copy(renderer.xr.getCamera(camera).getWorldPosition(tempVec));
   const reference=renderer.xr.getReferenceSpace(),sources=session?.inputSources||[];
+  pointedButton=null;
+  for(const controller of controllers){
+   const source=controller.userData.inputSource;
+   if(source && !source.hand)pointedButton ||= controllerTarget(controller);
+  }
   let minDistance=Infinity;activeHands=0;let anyPinching=false;
   if(frame&&reference){
    for(const source of sources){
@@ -383,16 +429,21 @@ renderer.setAnimationLoop((now,frame)=>{
      const a=indexPose.transform.position,b=thumbPose.transform.position;
      const pinching=Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)<.034;
      if(pinching)anyPinching=true;
-     if(pinching&&!pinchHeld&&distalPose){
+     if(distalPose){
       const d=distalPose.transform.position;
-      const origin=new THREE.Vector3(a.x,a.y,a.z);
-      const direction=new THREE.Vector3(a.x-d.x,a.y-d.y,a.z-d.z).normalize();
-      raycaster.set(origin,direction);
-      const hits=raycaster.intersectObjects(menuButtons.map(btn=>btn.mesh),false);
-      if(hits.length)selectAction(hits[0].object.userData.action);
+      pointerOrigin.set(a.x,a.y,a.z);
+      pointerDirection.set(a.x-d.x,a.y-d.y,a.z-d.z).normalize();
+      raycaster.set(pointerOrigin,pointerDirection);
+      const target=raycaster.intersectObjects(menuButtons,false)[0]?.object;
+      pointedButton ||= target;
+      if(target && pinching && !pinchHeld)selectAction(target.userData.action);
      }
     }
    }
+  }
+  for (const button of menuButtons) {
+   const lighting=button===pointedButton?1.28:1;
+   button.material.color.setScalar(THREE.MathUtils.damp(button.material.color.r,lighting,14,dt));
   }
   pinchHeld=anyPinching;
   const approach=Number.isFinite(minDistance)?THREE.MathUtils.clamp((.83-minDistance)/.43,0,1):0;
