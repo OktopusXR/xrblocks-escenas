@@ -43,3 +43,10 @@ Interpretación artística de la autopoiesis de Maturana y Varela: autonomía de
 - Integrar desde la arquitectura un **NarrativeTimeline** que entregue cues a **SubtitleOverlay** y, cuando existan archivos, a **VoiceTrack** y **Soundscape** mediante interfaces independientes. Evitar temporizadores duplicados y mantener el reloj común de 60 s.
 - Durante EL ENCUENTRO, subtítulos breves y contemplativos; OBSIDIAN no monopoliza narración ni duración; en COSMO FUNGI los textos se alinean con Presencia, Organización, Transformación, Resonancia y Continuidad.
 - Primera entrega: overlay legible en desktop/Quest con 2–3 cues ES/EN de prueba; el contenido final de locución y su grabación vendrán después. Mantener modo sin audio completo.
+
+
+## Landing V6 — primera pantalla implementada
+Archivo `landing.html`, independiente del gate `index.html`. El landing contiene identidad Cosmo Fungi, opciones ES/EN, preferencia de subtítulos (guardada en sessionStorage), sinopsis, aviso de compatibilidad WebXR y botón que abre el gate XR Blocks. El CTA dice explícitamente **PROBAR XR BLOCKS** porque la obra narrativa todavía no está implementada; no presenta un producto terminado. El motivo gráfico CSS es un estudio de interfaz, NO sustituye el arte conceptual aprobado de las entidades.
+**Pendiente de verificación en Quest**: soporte, apariencia y entrada real a VR; el gate no ha sido probado físicamente. El gate aún no consume la preferencia de subtítulos del landing: integrarla cuando se implemente SubtitleOverlay. No afirmar que los subtítulos ya funcionan dentro de XR.
+Flujo objetivo documentado: landing → preflight → El Encuentro → OBSIDIAN (transición breve) → Cosmo Fungi 60 s → cierre/regreso. Multiusuario oculto hasta que haya implementación real.
+Documento maestro V6 consolidado: https://docs.google.com/document/d/1drkUh06vyDgF3v9kJr7q1daN4ECvwzoPl8ehNJRBnWw/edit
