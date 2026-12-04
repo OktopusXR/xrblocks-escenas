@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AUTOPOIESIS XR | OBSIDIAN H02</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#05080e;color:#f0f6f9;font:15px Arial,sans-serif}
+canvas{display:block}
+#cover{position:fixed;inset:0;z-index:10;background:radial-gradient(ellipse at center,#122434 0%,#05080e 76%);display:flex;align-items:center;justify-content:center;padding:22px}
+#card{width:min(470px,100%);text-align:center}
+h1{font-size:clamp(25px,5vw,36px);letter-spacing:.05em}p{line-height:1.5;color:#c1d5de}
+button{background:#d4f6ed;color:#071922;border:0;border-radius:14px;padding:21px 30px;font-weight:750;font-size:21px;cursor:pointer;touch-action:manipulation}
+a.menu-link{display:inline-block;margin-top:18px;color:#d2f7ec;text-decoration:none;font-weight:700;font-size:15px;padding:12px 16px;border:1px solid #8caab888;border-radius:12px;touch-action:manipulation}
+a.menu-link:focus-visible{outline:2px solid #a9fff0}
+button:disabled{opacity:.5}#status{font-size:13px;min-height:45px;margin-top:16px;color:#e6d3a7}
+#back{display:none;position:fixed;bottom:12px;left:12px;z-index:12;background:#1c2933;color:white;padding:9px 15px;font-size:12px}
+</style>
+<script type="importmap">{"imports":{
+"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
+"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"
+}}</script>
+</head><body>
+<div id="cover"><div id="card">
+<p>OKTOPUS ART STUDIO / QUEST 3</p><h1>AUTOPOIESIS XR · OBSIDIAN</h1>
+<p>Hito 02: acerca tus manos a OBSIDIAN y luego tócala con la punta de los dedos. La forma responderá a tu presencia.</p>
+<button id="enter" disabled>ENTRAR EN VR</button>
+<div id="status">Preparando experiencia...</div>
+<a class="menu-link" href="../autopoiesis-menu/">← VOLVER AL MENÚ</a>
+</div></div><button id="back">SALIR DE VR</button>
+<script type="module">
+const cover=document.getElementById('cover');
+const enter=document.getElementById('enter');
+const back=document.getElementById('back');
+const status=document.getElementById('status');
+const setStatus=(message)=>{status.textContent=message;console.info('[Autopoiesis Quest]',message)};
+try{
+const THREE=await import('three');
+const {XRHandModelFactory}=await import('three/addons/webxr/XRHandModelFactory.js');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x05080e);
+const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,0.02,70);
+camera.position.set(0,1.6,0);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
+renderer.xr.enabled=true;
+renderer.xr.setFramebufferScaleFactor(0.82);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1));
+renderer.setSize(innerWidth,innerHeight);
+renderer.setClearColor(0x05080e,1);
+document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xc9e7ff,0x243447,2.6));
+const light=new THREE.PointLight(0xe7cbaa,22,5);light.position.set(0.8,2.5,-1.0);scene.add(light);
+const group=new THREE.Group();group.position.set(0,1.5,-1.7);scene.add(group);
+const object=new THREE.Mesh(new THREE.IcosahedronGeometry(.42,3),new THREE.MeshStandardMaterial({
+ color:0x252632,metalness:.52,roughness:.20,emissive:0x21172a,emissiveIntensity:.26
+}));group.add(object);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(.61,.012,8,96),new THREE.MeshBasicMaterial({color:0x9c718d,transparent:true,opacity:.30}));
+ring.rotation.x=.5;group.add(ring);
+const hands=new XRHandModelFactory();
+for(let i=0;i<2;i++){
+ const hand=renderer.xr.getHand(i);
+ hand.add(hands.createHandModel(hand,'spheres'));
+ scene.add(hand);
+}
+let currentSession=null;
+const fingertipNames=['index-finger-tip','thumb-tip','middle-finger-tip'];
+let proximity=0,contact=0,wasTouching=false,touchPulse=0;
+const center=new THREE.Vector3(),fingerPos=new THREE.Vector3();
+const aura=new THREE.PointLight(0xb97aff,0,2.2);
+group.add(aura);
+renderer.xr.addEventListener('sessionstart',()=>{cover.style.display='none';back.style.display='block';setStatus('Sesión VR activa')});
+renderer.xr.addEventListener('sessionend',()=>{currentSession=null;back.style.display='none';cover.style.display='flex';enter.disabled=false;setStatus('Sesión finalizada. Puedes volver a entrar.')});
+const clock=new THREE.Clock();
+renderer.setAnimationLoop((time,frame)=>{
+ const dt=Math.min(clock.getDelta(),.05);
+ const t=clock.elapsedTime;
+ group.position.y=1.5+Math.sin(t*.9)*.045;
+ group.updateWorldMatrix(true,false);
+ group.getWorldPosition(center);
+ let nearest=Infinity;
+ const session=renderer.xr.getSession();
+ const referenceSpace=renderer.xr.getReferenceSpace();
+ if(frame&&session&&referenceSpace){
+  for(const source of session.inputSources){
+   if(!source.hand)continue;
+   for(const name of fingertipNames){
+    const joint=source.hand.get(name);
+    if(!joint)continue;
+    const pose=frame.getJointPose(joint,referenceSpace);
+    if(!pose)continue;
+    const p=pose.transform.position;
+    fingerPos.set(p.x,p.y,p.z);
+    nearest=Math.min(nearest,fingerPos.distanceTo(center));
+   }
+  }
+ }
+ const approach=Number.isFinite(nearest)?THREE.MathUtils.clamp((.87-nearest)/.43,0,1):0;
+ const touching=nearest<.47;
+ proximity=THREE.MathUtils.damp(proximity,approach,6,dt);
+ contact=THREE.MathUtils.damp(contact,touching?1:0,12,dt);
+ if(touching&&!wasTouching)touchPulse=1;
+ wasTouching=touching;
+ touchPulse=Math.max(0,touchPulse-dt*.85);
+ object.rotation.y=t*(.18+proximity*.28);
+ object.rotation.x=Math.sin(t*.6)*(.08+proximity*.1);
+ const breathe=1+Math.sin(t*(1.2+proximity*1.8))*(.025+proximity*.055);
+ object.scale.setScalar(breathe*(1+contact*.16+touchPulse*.12));
+ object.material.color.setRGB(.145+.17*proximity+.22*contact,.145+.05*proximity+.16*contact,.20+.20*proximity+.26*contact);
+ object.material.emissive.setRGB(.10+.24*proximity+.30*contact,.055+.08*proximity+.12*contact,.12+.27*proximity+.32*contact);
+ object.material.emissiveIntensity=.35+proximity*.55+contact*.85+touchPulse;
+ ring.rotation.z=t*(.14+proximity*.20);
+ ring.scale.setScalar(1+proximity*.13+touchPulse*.28);
+ ring.material.opacity=.22+proximity*.45+touchPulse*.20;
+ aura.intensity=proximity*9+contact*15+touchPulse*20;
+ renderer.render(scene,camera);
+});
+window.addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
+if(!navigator.xr){
+ setStatus('Este navegador no ofrece WebXR. Usa el navegador integrado de Quest 3.');
+}else{
+ const supported=await navigator.xr.isSessionSupported('immersive-vr');
+ if(supported){enter.disabled=false;setStatus('Listo. Pulsa ENTRAR EN VR y activa seguimiento de manos en Quest.')}
+ else setStatus('Este navegador no habilita immersive-vr en esta página.');
+}
+enter.addEventListener('click',async()=>{
+ if(!navigator.xr)return;
+ enter.disabled=true;
+ setStatus('Solicitando sesión inmersiva...');
+ try{
+  // Copia el patrón de entrada VR de Atmosphere Quest: requestSession
+  // iniciado en la interacción de usuario, seguido de renderer.xr.setSession.
+  const session=await navigator.xr.requestSession('immersive-vr',{
+   optionalFeatures:['local-floor','hand-tracking']
+  });
+  currentSession=session;
+  await renderer.xr.setSession(session);
+ }catch(error){
+  setStatus('No se pudo entrar en VR: '+error.name+' · '+error.message);
+  if(currentSession){try{await currentSession.end()}catch{}currentSession=null}
+  enter.disabled=false;
+ }
+});
+back.addEventListener('click',()=>{if(currentSession)currentSession.end().catch(e=>setStatus('Error al salir: '+e.message))});
+}catch(error){setStatus('Error al cargar experiencia: '+error.message);console.error(error)}
+</script></body></html>
