@@ -180,3 +180,30 @@ Pendiente comparación en pantalla con pigmento y luz y luego en Quest. La lectu
 Rendericé seis imágenes en Blender Workbench a 384 × 384, cámara ortográfica de 3,1 unidades a distancia horizontal 4 y altura 0,65, objetivo z=0,18, azimuts 0°, 90° y 135°. Comparé base y estrato 0 rotado +1 radián bajo iluminación de estudio y material Jade idénticos. Inspeccioné las imágenes de perfil a 90° y la variante a 135°. El perfil confirma visualmente que la rotación deja una apertura amplia visible. A 135° la variante exhibe huecos diferenciados. En ambas versiones las secciones redondas uniformes hacen que la forma se lea como aros gruesos enlazados. La mejora en apertura sirve para escoger la topología, y la lectura ornamental todavía pide trabajo de dirección artística.
 
 Para el siguiente candidato, conservar el ángulo de la variante seleccionada, aplanar secciones en zonas específicas y variar grosor por estrato. Guiar una transición continua entre costra opaca y velo nacarado en un borde, evitando tapar las cavidades. Reducir los brillos amplios que acentúan el aspecto tubular. Repetir la vista de perfil con el mismo encuadre. Las imágenes son previsualizaciones de modelado de Blender. Sin A/B contra r9 en Three.js y sin prueba de Quest o medición de FPS.
+
+## 4 de diciembre · Jade con sección elíptica
+
+Conservé el giro de +1 radián del estrato 0. Sustituí el perfil redondo de las tres curvas por un perfil cerrado de 16 puntos en una curva Blender 2D, asignada con `c.bevel_mode='OBJECT'; c.bevel_object=bevel`. Sus puntos se generan con `(.15*cos(a), .13*factor*sin(a), 0, 1)`. Repetí remallado y rayos con el mismo protocolo. A factor 0,55 se separaron dos componentes y se detuvo la exportación. A 0,72 quedó una sola malla manifold con 14.126 triángulos y aperturas en 16/16 vistas. Son 540 triángulos menos que el perfil redondo rotado. A perfil horizontal de 90° se registró una abertura de 261 píxeles frente a 238 del candidato redondo.
+
+```text
+/tmp/flat-0.55.log:AssertionError: (2, -4)
+/tmp/flat-0.72.log:RESULT 1 -6 14126
+/tmp/flat-0.72.log:VIEW 0 0 2935 [249, 154, 52]
+/tmp/flat-0.72.log:VIEW 0 45 2207 [80, 68]
+/tmp/flat-0.72.log:VIEW 0 90 1708 [261]
+/tmp/flat-0.72.log:VIEW 0 135 2711 [268, 75, 40]
+/tmp/flat-0.72.log:VIEW 0 180 2935 [249, 154, 52]
+/tmp/flat-0.72.log:VIEW 0 225 2207 [80, 68]
+/tmp/flat-0.72.log:VIEW 0 270 1708 [261]
+/tmp/flat-0.72.log:VIEW 0 315 2711 [268, 75, 40]
+/tmp/flat-0.72.log:VIEW 0.28 0 2722 [456, 65]
+/tmp/flat-0.72.log:VIEW 0.28 45 2272 [142, 27, 22, 20]
+/tmp/flat-0.72.log:VIEW 0.28 90 2285 [127, 18, 17]
+/tmp/flat-0.72.log:VIEW 0.28 135 2757 [452, 40]
+/tmp/flat-0.72.log:VIEW 0.28 180 3098 [237, 148, 39]
+/tmp/flat-0.72.log:VIEW 0.28 225 2287 [129]
+/tmp/flat-0.72.log:VIEW 0.28 270 1745 [63]
+/tmp/flat-0.72.log:VIEW 0.28 315 2468 [301, 43]
+```
+
+Esta variante permite reducir la circularidad de las secciones conservando la lectura de aberturas del diseño rotado. El umbral de conectividad observado depende también de la resolución del remallado. Falta comparar imágenes con idéntica iluminación antes de adoptar el cambio y validar Three.js/Quest. Ensayo geométrico, sin inferencia ni entrenamiento.
