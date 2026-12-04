@@ -95,7 +95,7 @@ h1{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:clamp(
   </div>
   <p id="status" role="status">Comprobando compatibilidad WebXR…</p>
   <div id="about" hidden>Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. El visitante no crea este universo: entra en relación con él.</div>
-  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">landing-inicio-r10</span></p>
+  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">landing-inicio-jade-r11</span></p>
  </div>
 </main>
 <button id="exitVR">SALIR DE VR</button>
@@ -622,7 +622,7 @@ const membranes = [
  mesh.rotation.set(...rotation);
  mesh.scale.setScalar(scale);
  sectors[sector].add(mesh);
- return {mesh,phase,restRoll:rotation[2]};
+ return {mesh,phase,sector,restRoll:rotation[2]};
 });
 
 const mineralForms = [
@@ -699,6 +699,27 @@ const mineralForms = [
  encounterWorld.add(group);
  return {group, material, baseY:shape.position[1], period:shape.period};
 });
+// Keep the original sector available for a like-for-like comparison.
+if(new URLSearchParams(location.search).get('jade')!=='baseline'){
+ (async()=>{
+  const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
+  const {scene:jade}=await new GLTFLoader().loadAsync('./assets/jade-eliptico.glb');
+  jade.traverse(node=>{
+   if(!node.isMesh)return;
+   node.material=new THREE.MeshStandardMaterial({
+    color:0x7E9A7A,roughness:.64,metalness:.12,
+    envMap:mineralEnvironment,envMapIntensity:.85,
+    emissive:0x5E7863,emissiveIntensity:.13
+   });
+  });
+  const original=membranes.find(entry=>entry.sector===2).mesh;
+  jade.position.copy(original.position);
+  jade.rotation.set(.28,-.38,-.31);
+  jade.scale.setScalar(1.60);
+  sectors[2].add(jade);
+  original.visible=false;
+ })().catch(error=>console.warn('[Cosmo Fungi] Jade experimental:',error));
+}
 const nacreReady = useBaselineNacre ? Promise.resolve() : (async () => {
  const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
  const fallback=mineralForms[2];
@@ -884,7 +905,7 @@ renderer.setAnimationLoop((now,frame)=>{
    encounterMeasured=true;
    const ordered=frameIntervals.slice().sort((a,b)=>a-b);
    if(ordered.length)console.info('[Cosmo Fungi] Entrega de cuadros XR', {
-    revision:'landing-inicio-r10', samples:ordered.length,
+    revision:'landing-inicio-jade-r11', samples:ordered.length,
     medianMs:ordered[Math.floor(ordered.length*.5)],
     p95Ms:ordered[Math.floor(ordered.length*.95)]
    });
