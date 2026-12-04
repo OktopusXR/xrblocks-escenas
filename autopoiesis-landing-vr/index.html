@@ -95,7 +95,7 @@ h1{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:clamp(
   </div>
   <p id="status" role="status">Comprobando compatibilidad WebXR…</p>
   <div id="about" hidden>Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. El visitante no crea este universo: entra en relación con él.</div>
-  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">landing-inicio-jade-r11</span></p>
+  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">landing-umbral-25d-r12</span></p>
  </div>
 </main>
 <button id="exitVR">SALIR DE VR</button>
@@ -625,6 +625,80 @@ const membranes = [
  return {mesh,phase,sector,restRoll:rotation[2]};
 });
 
+// Curved image layers are fixed to the reference space, with stereo parallax.
+const vestibuleLayers=new THREE.Group();
+vestibuleLayers.visible=false;
+encounterWorld.add(vestibuleLayers);
+const useSpatialLayers=new URLSearchParams(location.search).get('entrada')!=='3d' && !useBaselineNacre;
+let vestibuleLayersReady=false;
+if(useSpatialLayers){
+ new THREE.TextureLoader().load('./assets/umbral-cosmo.webp',texture=>{
+  texture.colorSpace=THREE.SRGBColorSpace;
+  texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+  const layers=[
+   // center azimuth, angular width, distance, center height, height, UV start, UV width, intensity
+   [-.54,1.26,3.9,.56,2.85,0,.53,.88],
+   [ .69,1.15,4.5,.16,2.90,.60,.40,.90],
+   [-1.76,1.07,3.1,.29,2.34,.58,.42,.69],
+   [ 1.93,1.18,3.4,.69,2.65,0,.43,.64],
+   [ 2.93,1.26,5.8,.05,3.72,.53,.47,.59],
+   [-2.59,1.03,6.2,.93,2.55,0,.43,.43]
+  ];
+  for(const [angle,width,radius,center,height,offset,span,intensity] of layers){
+   const positions=[],uvs=[],indices=[];
+   const segments=36;
+   for(let i=0;i<=segments;i++){
+    const u=i/segments;
+    const a=angle+(u-.5)*width;
+    for(let j=0;j<2;j++){
+     positions.push(radius*Math.sin(a),center+(j-.5)*height,-radius*Math.cos(a));
+     uvs.push(u,j);
+    }
+    if(i){
+     const k=i*2-2;
+     indices.push(k,k+1,k+2,k+1,k+3,k+2);
+    }
+   }
+   const geometry=new THREE.BufferGeometry();
+   geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+   geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+   geometry.setIndex(indices);
+   const material=new THREE.ShaderMaterial({
+    transparent:true,depthWrite:false,side:THREE.DoubleSide,
+    uniforms:{art:{value:texture},crop:{value:new THREE.Vector2(offset,span)},strength:{value:intensity}},
+    vertexShader:`
+     varying vec2 cardUV;
+     void main(){
+      cardUV=uv;
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);
+     }
+    `,
+    fragmentShader:`
+     uniform sampler2D art;
+     uniform vec2 crop;
+     uniform float strength;
+     varying vec2 cardUV;
+     void main(){
+      vec3 pigment=texture2D(art,vec2(crop.x+crop.y*cardUV.x,cardUV.y)).rgb;
+      float brightness=max(pigment.r,max(pigment.g,pigment.b));
+      float horizontal=smoothstep(0.0,.14,cardUV.x)*(1.0-smoothstep(.86,1.0,cardUV.x));
+      float vertical=smoothstep(0.0,.10,cardUV.y)*(1.0-smoothstep(.90,1.0,cardUV.y));
+      float alpha=smoothstep(.016,.17,brightness)*horizontal*vertical*strength;
+      if(alpha<.006)discard;
+      gl_FragColor=vec4(pigment,alpha);
+      #include <colorspace_fragment>
+     }
+    `
+   });
+   const layer=new THREE.Mesh(geometry,material);
+   // Far layers blend first, independently of where the user looks.
+   layer.renderOrder=-radius;
+   vestibuleLayers.add(layer);
+  }
+  vestibuleLayersReady=true;
+ },undefined,error=>console.warn('[Cosmo Fungi] Umbral 2.5D:',error));
+}
+
 const mineralForms = [
  {
   // Coral: broad folds with a smaller recessed cavity.
@@ -905,7 +979,7 @@ renderer.setAnimationLoop((now,frame)=>{
    encounterMeasured=true;
    const ordered=frameIntervals.slice().sort((a,b)=>a-b);
    if(ordered.length)console.info('[Cosmo Fungi] Entrega de cuadros XR', {
-    revision:'landing-inicio-jade-r11', samples:ordered.length,
+    revision:'landing-umbral-25d-r12', samples:ordered.length,
     medianMs:ordered[Math.floor(ordered.length*.5)],
     p95Ms:ordered[Math.floor(ordered.length*.95)]
    });
@@ -922,7 +996,9 @@ renderer.setAnimationLoop((now,frame)=>{
  menuRoot.visible=isVR;
  if(!isVR)focusDot.visible=false;
  const showMembranes=!isVR || !useBaselineNacre;
- membraneField.visible=showMembranes;
+ const showVestibule=vestibuleLayersReady && (!isVR || mode==='menu');
+ vestibuleLayers.visible=showVestibule;
+ membraneField.visible=showMembranes && !showVestibule;
  currentTime.value=time;
  for(const {group} of mineralForms)group.visible=!showMembranes;
  for(const {mesh,phase,restRoll} of membranes){
