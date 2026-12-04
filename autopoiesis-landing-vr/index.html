@@ -92,7 +92,7 @@ h1{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:clamp(
   </div>
   <p id="status" role="status">Comprobando compatibilidad WebXR…</p>
   <div id="about" hidden>Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. El visitante no crea este universo: entra en relación con él.</div>
-  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">landing-materia-r6</span></p>
+  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">landing-iridiscencia-r7</span></p>
  </div>
 </main>
 <button id="exitVR">SALIR DE VR</button>
@@ -318,6 +318,63 @@ function buildMembrane(phase){
  return geometry;
 }
 
+// Bake irregular cellular structure once and sample it with mipmaps in VR.
+function createMembraneTexture(){
+ const size=256, cells=19;
+ const data=new Uint8Array(size*size*4);
+ const sites=[];
+ let randomState=38471;
+ function random(){
+  randomState=(Math.imul(randomState,1664525)+1013904223)>>>0;
+  return randomState/4294967296;
+ }
+ for(let y=-2;y<=cells+2;y++){
+  const row=[];
+  for(let x=-2;x<=cells+2;x++){
+   row.push([x+.12+.76*random(),y+.12+.76*random(),random()]);
+  }
+  sites.push(row);
+ }
+ const encode=value=>Math.round(255*THREE.MathUtils.clamp(value,0,1));
+ for(let y=0;y<size;y++){
+  for(let x=0;x<size;x++){
+   const u=x/(size-1),v=y/(size-1);
+   const px=u*cells+.72*Math.sin(v*13+u*6);
+   const py=v*cells+.64*Math.sin(u*14-v*8);
+   const cx=Math.floor(px),cy=Math.floor(py);
+   let first=Infinity,second=Infinity,grain=0;
+   for(let j=-1;j<=1;j++){
+    for(let i=-1;i<=1;i++){
+     const [sx,sy,seed]=sites[cy+j+2][cx+i+2];
+     const distance=(sx-px)**2+(sy-py)**2;
+     if(distance<first){
+      second=first;first=distance;grain=seed;
+     }else if(distance<second){
+      second=distance;
+     }
+    }
+   }
+   const border=Math.sqrt(second)-Math.sqrt(first);
+   const fiber=Math.exp(-border*(15+grain*12));
+   const haze=Math.exp(-border*4.5);
+   const nodule=grain>.72?Math.exp(-first*12)*(grain-.72)/.28:0;
+   const index=(y*size+x)*4;
+   data[index]=encode(fiber);
+   data[index+1]=encode(haze);
+   data[index+2]=encode(nodule);
+   data[index+3]=255;
+  }
+ }
+ const texture=new THREE.DataTexture(data,size,size);
+ texture.magFilter=THREE.LinearFilter;
+ texture.minFilter=THREE.LinearMipmapLinearFilter;
+ texture.generateMipmaps=true;
+ texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+ texture.needsUpdate=true;
+ return texture;
+}
+
+const membraneTexture=createMembraneTexture();
 const membranes = [
  {phase:.6, position:[-.76,.19,-3.25], rotation:[.18,.43,.29], tint:0xD9A79A},
  {phase:2.4, position:[.82,-.37,-4.00], rotation:[-.25,-.57,-.47], tint:0x8FA986},
@@ -325,7 +382,7 @@ const membranes = [
 ].map(({phase,position,rotation,tint})=>{
  const material=new THREE.ShaderMaterial({
   side:THREE.DoubleSide, transparent:true, depthWrite:false,
-  uniforms:{time:{value:0},reveal:{value:0},phase:{value:phase},tint:{value:new THREE.Color(tint)}},
+  uniforms:{time:{value:0},reveal:{value:0},phase:{value:phase},tint:{value:new THREE.Color(tint)},web:{value:membraneTexture}},
   vertexShader:`
    uniform float time;
    attribute float edgeDepth;
@@ -347,6 +404,7 @@ const membranes = [
   fragmentShader:`
    uniform float time,reveal,phase;
    uniform vec3 tint;
+   uniform sampler2D web;
    varying vec2 sheetUV;
    varying vec3 viewNormal,viewPosition;
    varying float edge;
@@ -369,12 +427,15 @@ const membranes = [
     float strands=thread(abs(sin(structure)),.095);
     float forks=thread(abs(sin(branching)),.065);
     float micro=thread(abs(sin(finer)),.064);
-    float network=clamp(strands*(.54+.46*ridgeB)+forks*.55+micro*.22,0.0,1.0);
+    vec2 webUV=.14+q*.72+vec2(ridgeB*.064,ridgeA*.042);
+    vec3 tissue=texture2D(web,webUV).rgb;
+    float tissueThick=clamp(.44*tissue.g+.68*tissue.b+.14*ridgeB,0.0,1.0);
+    float network=clamp(tissue.r*.83+strands*.23+forks*.16+micro*.14,0.0,1.0);
     float coverage=smoothstep(-edgeAA,edgeAA,edge);
     vec3 eye=normalize(-viewPosition);
     vec3 n=normalize(viewNormal);
     if(dot(n,eye)<0.0)n=-n;
-    float grainHeight=sin(structure)*.0024+sin(branching)*.0012;
+    float grainHeight=sin(structure)*.0014+sin(branching)*.0008+tissueThick*.012;
     vec3 dpdx=dFdx(viewPosition),dpdy=dFdy(viewPosition);
     vec3 tangent=cross(dpdy,n),bitangent=cross(n,dpdx);
     float divisor=dot(dpdx,tangent);
@@ -391,16 +452,16 @@ const membranes = [
     float gleam=pow(max(0.0,dot(n,normalize(rim+eye))),63.0);
     float interference=.5+.5*cos(8.7*dot(n,eye)+ridgeA*1.52+phase);
     vec3 film=mix(vec3(.65,.40,.78),vec3(.87,.90,.72),interference);
-    float junction=pow(clamp(strands*forks,0.0,1.0),2.0);
+    float junction=clamp(tissue.b*.85+tissue.r*forks*.40,0.0,1.0);
     float tide=.5+.5*sin(q.x*11.0+q.y*7.8-time*.62+phase);
     float depth=clamp(1.31+viewPosition.z*.11,.32,.94);
-    vec3 body=tint*(.25+.23*network+.34*fresnel);
-    vec3 reflected=film*(.43*fresnel+.36*satin+.53*gleam);
+    vec3 body=mix(tint,vec3(.88,.81,.70),tissueThick*.45)*(.16+.37*tissueThick+.28*fresnel);
+    vec3 reflected=film*(.37*fresnel+.36*satin+.65*gleam)*(.65+.35*tissue.g);
     vec3 filaments=mix(tint,vec3(.94,.57,.30),.45)*(.28*network+.63*junction*tide);
     vec3 rimColor=mix(film,vec3(.90,.76,.61),.52)*(.32*edgeLight+.17*innerLip);
     vec3 color=(body+reflected+filaments+rimColor)*depth;
     float opacity=coverage*depth*mix(.52,1.0,reveal)*
-      clamp(.13+.36*fresnel+.26*edgeLight+.19*network+.19*satin,0.0,.87);
+      clamp(.075+.29*fresnel+.28*edgeLight+.19*network+.22*tissueThick+.19*satin,0.0,.87);
     if(coverage<.003)discard;
     gl_FragColor=vec4(color,opacity);
     #include <tonemapping_fragment>
@@ -673,7 +734,7 @@ renderer.setAnimationLoop((now,frame)=>{
    encounterMeasured=true;
    const ordered=frameIntervals.slice().sort((a,b)=>a-b);
    if(ordered.length)console.info('[Cosmo Fungi] Entrega de cuadros XR', {
-    revision:'landing-materia-r6', samples:ordered.length,
+    revision:'landing-iridiscencia-r7', samples:ordered.length,
     medianMs:ordered[Math.floor(ordered.length*.5)],
     p95Ms:ordered[Math.floor(ordered.length*.95)]
    });
