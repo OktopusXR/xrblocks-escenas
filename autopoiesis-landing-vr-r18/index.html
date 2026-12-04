@@ -109,7 +109,7 @@ canvas.webgl{touch-action:none}
   </div>
   <p id="status" role="status">Cargando la escena y el acceso a VR…</p>
   <div id="about" hidden>Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. El visitante no crea este universo: entra en relación con él.</div>
-  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">autopoesis-bosque-r18.3</span></p>
+  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">autopoesis-bosque-r18.4</span></p>
  </div>
 </main>
 <nav id="previewControls" aria-label="Vista 360°" hidden>
@@ -182,15 +182,20 @@ scene.add(key,rim);
 
 // One shared material recipe for nacre microstructure. Surface-local coordinates
 // keep the grain attached to each shape and avoid stereo screen-space effects.
-function spectralSurface({roughness=.62,grain=1,glint=.34,vertexColors=false,side=THREE.FrontSide}={}){
+const organismTime={value:0};
+const organismActivity={value:0};
+function spectralSurface({roughness=.62,grain=1,glint=.34,vertexColors=false,side=THREE.FrontSide,flex=0}={}){
  const material = new THREE.MeshStandardMaterial({roughness,metalness:.08,vertexColors,side});
  material.customProgramCacheKey=()=> 'cosmo-spectral-r182';
  material.onBeforeCompile=shader=>{
   shader.uniforms.uGrain={value:grain};
   shader.uniforms.uGlint={value:glint};
+  shader.uniforms.uFlex={value:flex};
+  shader.uniforms.uLifeTime=organismTime;
+  shader.uniforms.uLifeActivity=organismActivity;
   shader.vertexShader=shader.vertexShader
-   .replace('#include <common>','#include <common>\nvarying vec3 vMatter;')
-   .replace('#include <begin_vertex>','#include <begin_vertex>\nvMatter=position;');
+   .replace('#include <common>','#include <common>\nvarying vec3 vMatter;\nuniform float uFlex,uLifeTime,uLifeActivity;')
+   .replace('#include <begin_vertex>','#include <begin_vertex>\nvMatter=position;\nfloat breath=uFlex*(.23+.77*uLifeActivity);\ntransformed+=breath*vec3(sin(position.y*2.+uLifeTime*.8),.6*sin(position.x*1.7+uLifeTime*.65),cos(position.z*1.3+uLifeTime*.72));');
   shader.fragmentShader=shader.fragmentShader
    .replace('#include <common>',`#include <common>
     varying vec3 vMatter;
@@ -318,7 +323,7 @@ for(let i=0;i<72;i++){
 
 // Folded laminae give the nearest organisms distinct silhouettes. They are
 // small opaque surfaces with thin edges, so their stereo depth stays stable.
-const laminaMaterial=spectralSurface({side:THREE.DoubleSide,roughness:.43,grain:2.4,glint:.73,vertexColors:true});
+const laminaMaterial=spectralSurface({side:THREE.DoubleSide,roughness:.43,grain:2.4,glint:.73,vertexColors:true,flex:.09});
 const laminaPositions=[],laminaColors=[];
 const coolNacre=new THREE.Color(0x427e98),warmNacre=new THREE.Color(0xc39bc8);
 function lamina(root,end,width,roll){
@@ -489,37 +494,126 @@ forest.add(new THREE.LineSegments(web,new THREE.ShaderMaterial({
  }`
 })));
 
-const sporesGeometry=new THREE.BufferGeometry(),sporeCoordinates=[],sporePhases=[];
-for(let i=0;i<380;i++){
- const angle=between(0,6.283),r=between(1.5,12);
- sporeCoordinates.push(Math.cos(angle)*r,between(-1.35,2.1),Math.sin(angle)*r);
- sporePhases.push(between(0,6.28));
+// Each flock shares an orbit. Individual offsets give the group a soft,
+// bounded shape and a staggered response without CPU neighbor searches.
+const flockCenters=[],flockOffsets=[],flockSeeds=[];
+for(let group=0;group<12;group++){
+ const angle=group*Math.PI*2/12;
+ const radius=between(2.7,8.4);
+ const center=[Math.cos(angle)*radius,between(-.70,1.8),Math.sin(angle)*radius];
+ const seed=between(0,6.28);
+ for(let i=0;i<58;i++){
+  flockCenters.push(...center);
+  flockOffsets.push(between(-1,1),between(-1,1),between(-1,1));
+  flockSeeds.push(seed,between(0,6.28));
+ }
 }
-sporesGeometry.setAttribute('position',new THREE.Float32BufferAttribute(sporeCoordinates,3));
-sporesGeometry.setAttribute('phase',new THREE.Float32BufferAttribute(sporePhases,1));
-const sporeTime={value:0};
-forest.add(new THREE.Points(sporesGeometry,new THREE.ShaderMaterial({
- uniforms:{time:sporeTime,growth:pulseUniforms.growth,afterglow:pulseUniforms.afterglow},
- transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+const flockGeometry=new THREE.BufferGeometry();
+flockGeometry.setAttribute('position',new THREE.Float32BufferAttribute(flockCenters,3));
+flockGeometry.setAttribute('aOffset',new THREE.Float32BufferAttribute(flockOffsets,3));
+flockGeometry.setAttribute('aSeeds',new THREE.Float32BufferAttribute(flockSeeds,2));
+const lifeUniforms={time:organismTime,activity:organismActivity,afterglow:pulseUniforms.afterglow};
+const flocks=new THREE.Points(flockGeometry,new THREE.ShaderMaterial({
+ uniforms:lifeUniforms,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
  vertexShader:`
- uniform float time;attribute float phase;varying vec3 state;
+ uniform float time,activity;
+ attribute vec3 aOffset;
+ attribute vec2 aSeeds;
+ varying vec3 vState;
  void main(){
-  vec3 p=position+vec3(.20*sin(time*.34+phase),.16*sin(time*.55+phase),.16*cos(time*.42+phase));
-  vec4 view=modelViewMatrix*vec4(p,1.);
-  state=vec3(phase,length(view.xyz),p.y);
+  float t=time*.27+aSeeds.x;
+  vec3 orbit=vec3(cos(t)*1.32,.53*sin(t*1.35),sin(t)*1.32);
+  vec3 axis=normalize(vec3(-sin(t),.15*cos(t*1.35),cos(t)));
+  vec3 side=normalize(cross(axis,vec3(0.,1.,0.)));
+  float spread=.43+.56*activity;
+  vec3 offset=(axis*aOffset.x*1.3+side*aOffset.z*.50+vec3(0.,aOffset.y*.42,0.))*spread;
+  vec3 drift=.16*vec3(sin(t*2.+aSeeds.y),sin(t*2.5+aSeeds.y),cos(t*2.1+aSeeds.y));
+  vec4 view=modelViewMatrix*vec4(position+orbit+offset+drift,1.);
+  vState=vec3(aSeeds.y,length(view.xyz),aSeeds.x);
   gl_Position=projectionMatrix*view;
-  gl_PointSize=clamp(15./max(1.,-view.z),1.,4.);
+  gl_PointSize=clamp((9.+activity*6.)/max(1.25,-view.z),1.,5.);
  }`,
  fragmentShader:`
- uniform float time;uniform float growth;uniform float afterglow;varying vec3 state;
+ uniform float time,activity,afterglow;
+ varying vec3 vState;
  void main(){
-  float dotFalloff=1.-smoothstep(.08,.49,length(gl_PointCoord-.5));
-  float blink=.5+.5*sin(state.x+time*.7);
-  float light=(.06+.49*growth*afterglow)*blink*exp(-.006*state.y*state.y);
-  gl_FragColor=vec4(mix(vec3(.93,.53,.85),vec3(.71,.91,1.),blink),dotFalloff*light);
+  float edge=1.-smoothstep(.12,.48,length(gl_PointCoord-.5));
+  float blink=.44+.56*pow(.5+.5*sin(time*1.28+vState.x),3.);
+  float light=(.10+.56*activity)*afterglow*blink*exp(-.012*vState.y*vState.y);
+  vec3 hue=mix(vec3(.66,.41,.93),vec3(.51,.93,.89),.5+.5*sin(vState.z));
+  gl_FragColor=vec4(hue,edge*light);
   #include <colorspace_fragment>
  }`
-})));
+}));
+flocks.frustumCulled=false;
+forest.add(flocks);
+
+// Two-sided strips in world space, staggered around the viewer. Motion is
+// evaluated in the vertex shader; every strip shares one draw call.
+const ribbonPositions=[],ribbonSides=[],ribbonSeeds=[],ribbonIndices=[];
+for(let i=0;i<12;i++){
+ const a=i*Math.PI*2/12;
+ const from=new THREE.Vector3(Math.cos(a)*between(2.5,3.6),between(-1.14,.45),Math.sin(a)*between(2.5,3.6));
+ const to=new THREE.Vector3(Math.cos(a+.76)*between(4.1,6),between(.65,2.9),Math.sin(a+.76)*between(4.1,6));
+ const mid=from.clone().lerp(to,.50);
+ mid.y+=between(.6,1.3);
+ const curve=new THREE.CatmullRomCurve3([from,mid,to]);
+ const phase=between(0,6.28),width=between(.10,.29);
+ const base=ribbonPositions.length/3;
+ for(let j=0;j<=32;j++){
+  const u=j/32,p=curve.getPoint(u),tangent=curve.getTangent(u);
+  const edge=new THREE.Vector3().crossVectors(tangent,new THREE.Vector3(0,1,0)).normalize();
+  edge.applyAxisAngle(tangent,Math.sin(u*5+phase)*.85);
+  for(const sign of [-1,1]){
+   ribbonPositions.push(...p.toArray());
+   ribbonSides.push(...edge.clone().multiplyScalar(width*sign).toArray());
+   ribbonSeeds.push(u,phase,sign);
+  }
+  if(j<32){
+   const v=base+j*2;
+   ribbonIndices.push(v,v+1,v+2,v+1,v+3,v+2);
+  }
+ }
+}
+const ribbonGeometry=new THREE.BufferGeometry();
+ribbonGeometry.setIndex(ribbonIndices);
+ribbonGeometry.setAttribute('position',new THREE.Float32BufferAttribute(ribbonPositions,3));
+ribbonGeometry.setAttribute('aSide',new THREE.Float32BufferAttribute(ribbonSides,3));
+ribbonGeometry.setAttribute('aRibbon',new THREE.Float32BufferAttribute(ribbonSeeds,3));
+const ribbons=new THREE.Mesh(ribbonGeometry,new THREE.ShaderMaterial({
+ uniforms:lifeUniforms,side:THREE.DoubleSide,transparent:true,depthWrite:false,
+ blending:THREE.AdditiveBlending,forceSinglePass:true,
+ vertexShader:`
+ uniform float time,activity;
+ attribute vec3 aSide,aRibbon;
+ varying vec4 vRibbon;
+ void main(){
+  float u=aRibbon.x;
+  float envelope=sin(u*3.14159);
+  float flow=sin(u*11.-time*1.18+aRibbon.y);
+  vec3 sway=vec3(.26*flow,.18*sin(u*8.-time*.82+aRibbon.y),.16*cos(u*9.-time*.93+aRibbon.y));
+  vec3 point=position+envelope*(aSide*(.35+.65*activity+.20*flow)+sway*(.3+.7*activity));
+  vec4 view=modelViewMatrix*vec4(point,1.);
+  vRibbon=vec4(aRibbon,length(view.xyz));
+  gl_Position=projectionMatrix*view;
+ }`,
+ fragmentShader:`
+ uniform float time,activity,afterglow;
+ varying vec4 vRibbon;
+ void main(){
+  float u=vRibbon.x,phase=vRibbon.y,side=vRibbon.z;
+  float margin=1.-smoothstep(.52,1.,abs(side));
+  float knots=.5+.5*sin(u*22.-time*1.8+phase+side*2.);
+  float threads=.38+.62*pow(.5+.5*cos(side*19.+u*7.+phase),3.);
+  float light=sin(u*3.14159)*margin*threads*(.028+.49*activity*knots)*afterglow;
+  light*=exp(-.014*vRibbon.w*vRibbon.w);
+  vec3 hue=mix(vec3(.46,.31,.87),vec3(.32,.95,.87),.5+.5*sin(u*6.+phase));
+  gl_FragColor=vec4(hue,light);
+  #include <colorspace_fragment>
+ }`
+}));
+ribbons.frustumCulled=false;
+forest.add(ribbons);
 
 function updateForest(time,phase,elapsed,release){
  const activeAge=Math.max(0,elapsed-release);
@@ -539,7 +633,8 @@ function updateForest(time,phase,elapsed,release){
  pulseUniforms.travel.value=travel;
  pulseUniforms.growth.value=growth;
  pulseUniforms.afterglow.value=decay;
- sporeTime.value=time;
+ organismTime.value=time;
+ organismActivity.value=isGrowing?growth*decay:phase==='obsidian'?.18*obsidianAmount:.06;
  for(const veil of veils){
   veil.material.opacity=.15*decay*growth*smooth(activeAge,veil.userData.distance*.65,veil.userData.distance*.65+4);
   veil.visible=veil.material.opacity>.004;
@@ -762,7 +857,7 @@ renderer.setAnimationLoop((now,frame)=>{
    encounterMeasured=true;
    const ordered=frameIntervals.slice().sort((a,b)=>a-b);
    if(ordered.length)console.info('[Cosmo Fungi] Entrega de cuadros XR', {
-    revision:'autopoesis-bosque-r18.3', samples:ordered.length,
+    revision:'autopoesis-bosque-r18.4', samples:ordered.length,
     medianMs:ordered[Math.floor(ordered.length*.5)],
     p95Ms:ordered[Math.floor(ordered.length*.95)]
    });
