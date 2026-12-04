@@ -104,7 +104,7 @@ h1{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:clamp(
   </div>
   <p id="status" role="status">Comprobando compatibilidad WebXR…</p>
   <div id="about" hidden>Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. El visitante no crea este universo: entra en relación con él.</div>
-  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">landing-hibrido-r15</span></p>
+  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">landing-flanco-vivo-r16</span></p>
  </div>
 </main>
 <button id="exitVR">SALIR DE VR</button>
@@ -711,10 +711,10 @@ const vestibuleReady=useSpatialLayers ? new Promise(resolve=>{
    vestibuleLayers.add(layer);
   }
   vestibuleLayersReady=true;
-  $('revision').textContent='landing-hibrido-r15 · capas listas';
+  $('revision').textContent='landing-flanco-vivo-r16 · capas listas';
   resolve();
  },undefined,error=>{
-  $('revision').textContent='landing-hibrido-r15 · escena 3D de respaldo';
+  $('revision').textContent='landing-flanco-vivo-r16 · escena 3D de respaldo';
   console.warn('[Cosmo Fungi] Umbral 2.5D:',error);
   resolve();
  });
@@ -831,6 +831,66 @@ if(new URLSearchParams(location.search).get('jade')!=='baseline'){
   original.visible=false;
  })().catch(error=>console.warn('[Cosmo Fungi] Jade experimental:',error));
 }
+const livingFlank=new THREE.Group();
+livingFlank.rotation.y=sectors[2].rotation.y;
+membraneField.add(livingFlank);
+const crust=buildMembrane(2.4);
+const edgeField=crust.getAttribute('edgeDepth');
+const vertices=crust.getAttribute('position');
+const crustIndices=[];
+for(let i=0;i<crust.index.array.length;i+=3){
+ const [a,b,c]=crust.index.array.subarray(i,i+3);
+ if(Math.min(edgeField.getX(a),edgeField.getX(b),edgeField.getX(c))>.007)
+  crustIndices.push(a,b,c);
+}
+crust.setIndex(crustIndices);
+crust.computeVertexNormals();
+const tones=[],pigment=new THREE.Color();
+const green=new THREE.Color(0x465F50),pearl=new THREE.Color(0xD8D5CF),mauve=new THREE.Color(0xA58FA8);
+for(let i=0;i<vertices.count;i++){
+ const x=vertices.getX(i),y=vertices.getY(i);
+ const lip=1-THREE.MathUtils.smoothstep(edgeField.getX(i),.01,.19);
+ pigment.copy(green).lerp(pearl,lip*.66).lerp(mauve,lip*(.22+.17*Math.sin(x*5+y*8)));
+ tones.push(pigment.r,pigment.g,pigment.b);
+}
+crust.setAttribute('color',new THREE.Float32BufferAttribute(tones,3));
+const body=new THREE.Mesh(crust,new THREE.MeshStandardMaterial({
+ side:THREE.DoubleSide,vertexColors:true,roughness:.61,metalness:.12,
+ envMap:mineralEnvironment,envMapIntensity:1.05,emissive:0x536754,emissiveIntensity:.32
+}));
+body.position.set(.35,.12,-3.86);
+body.rotation.set(.32,-.39,-.48);
+body.scale.set(.8,.86,.92);
+livingFlank.add(body);
+body.updateMatrix();
+const rimVertices=[...new Set(crustIndices)].filter(i=>edgeField.getX(i)<.06);
+const strandMaterial=new LineMaterial({color:0xC3B496,linewidth:.004,worldUnits:true,
+ transparent:true,opacity:.50,depthWrite:false});
+const pulseGeometry=new THREE.SphereGeometry(.018,10,8);
+const amberPulse=new THREE.Color(0xFFD199), violetPulse=new THREE.Color(0xA58FA8);
+const livingPaths=[];
+let flankStartedAt=0;
+for(const [x,y,reach,rise,delay] of [[-1.72,.06,-1,.65,0],[-.80,.59,-.55,.85,.5],
+ [.12,.68,.10,.78,.9],[.90,.53,.54,.68,1.45],[1.53,.36,.75,.52,2]]){
+ let nearest=rimVertices[0],best=Infinity;
+ for(const i of rimVertices){
+  const distance=(vertices.getX(i)-x)**2+(vertices.getY(i)-y)**2;
+  if(distance<best){best=distance;nearest=i;}
+ }
+ const root=new THREE.Vector3().fromBufferAttribute(vertices,nearest).applyMatrix4(body.matrix);
+ const fork=root.clone().add(new THREE.Vector3(reach*.40,rise*.49,-.52));
+ for(const j of [0,1]){
+  const tip=fork.clone().add(new THREE.Vector3(reach*.60-j*.19,rise*.5+j*.18,-.64-j*.17));
+  const curve=new THREE.CatmullRomCurve3([root,fork,tip]);
+  const line=new LineGeometry();
+  line.setPositions(curve.getPoints(26).flatMap(point=>point.toArray()));
+  livingFlank.add(new Line2(line,strandMaterial));
+  const pulse=new THREE.Mesh(pulseGeometry,new THREE.MeshBasicMaterial({transparent:true,depthWrite:false}));
+  livingFlank.add(pulse);
+  livingPaths.push({curve,pulse,delay:delay+j*.26});
+ }
+}
+
 const nacreReady = useBaselineNacre ? Promise.resolve() : (async () => {
  const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
  const fallback=mineralForms[2];
@@ -990,6 +1050,7 @@ function positionWorld(){
  sculptureGroup.updateMatrixWorld(true);
 }
 renderer.xr.addEventListener('sessionstart',()=>{
+ flankStartedAt=performance.now()*.001;
  landing.hidden=true;document.body.classList.add('invr');mode='menu';rebuildMenu();menuReady=true;vrReady=true;menuPlaced=false;pinchHeld=false;setStatus(t().ready)
 });
 renderer.xr.addEventListener('sessionend',()=>{
@@ -1016,7 +1077,7 @@ renderer.setAnimationLoop((now,frame)=>{
    encounterMeasured=true;
    const ordered=frameIntervals.slice().sort((a,b)=>a-b);
    if(ordered.length)console.info('[Cosmo Fungi] Entrega de cuadros XR', {
-    revision:'landing-hibrido-r15', samples:ordered.length,
+    revision:'landing-flanco-vivo-r16', samples:ordered.length,
     medianMs:ordered[Math.floor(ordered.length*.5)],
     p95Ms:ordered[Math.floor(ordered.length*.95)]
    });
@@ -1037,7 +1098,23 @@ renderer.setAnimationLoop((now,frame)=>{
  vestibuleLayers.visible=showVestibule;
  const hybridVestibule=showVestibule && isVR && vestibuleMode!=='25d';
  membraneField.visible=showMembranes && (!showVestibule || hybridVestibule);
+ const showLivingFlank=hybridVestibule && vestibuleMode!=='r15';
+ livingFlank.visible=showLivingFlank;
  sectors[0].visible=!hybridVestibule;
+ sectors[2].visible=!showLivingFlank;
+ if(showLivingFlank){
+  const cycle=Math.max(0,time-flankStartedAt)%12;
+  body.material.emissiveIntensity=.28+.24*Math.exp(-((cycle-1.0)**2)*1.15);
+  for(const {curve,pulse,delay} of livingPaths){
+   const progress=(cycle-1.2-delay)/3.8;
+   pulse.visible=progress>=0 && progress<=1;
+   if(pulse.visible){
+    curve.getPoint(progress,pulse.position);
+    pulse.material.color.copy(amberPulse).lerp(violetPulse,progress);
+    pulse.material.opacity=Math.sin(Math.PI*progress)*.88;
+   }
+  }
+ }
  currentTime.value=time;
  for(const {group} of mineralForms)group.visible=!showMembranes;
  for(const {mesh,phase,restRoll} of membranes){
