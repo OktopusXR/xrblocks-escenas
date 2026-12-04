@@ -155,3 +155,8 @@ Plan de implementación detallado: [BRIEF.md](./BRIEF.md).
 
 - Revisión visible `encuentro-nacar-glb-r2`. Nácar se exportó desde Blender con estratos de espesor real, color por vértice y capa satinada. Se integró con GLTFLoader y se conserva la pieza procedural de r1 para A/B con `?nacre=baseline` y como respaldo de carga.
 - El generador y el proceso están en [PRODUCCION_3D.md](./PRODUCCION_3D.md). Validada la estructura GLB y la sintaxis JS. Pendientes despliegue y prueba de lectura y rendimiento en Quest 3.
+
+### 3 dic 2026 · Prueba de membranas conectadas
+
+- Revisión `encuentro-membranas-r3`. Tras revisar las imágenes «Ecosistema biológico iridiscente del vacío» y «Storyboard cósmico de Cosmo Fungi», El Encuentro pasa a tres superficies superpuestas con aperturas reales, filamentos y bordes iridiscentes. El vestíbulo conserva los modelos anteriores y `?nacre=baseline` mantiene la vista comparativa.
+- Verificadas sintaxis, posiciones finitas e índices de las tres mallas. Pendiente comprobar revisión pública, composición estereoscópica, orden de transparencias y fluidez en Quest 3.
