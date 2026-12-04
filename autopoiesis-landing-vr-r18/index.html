@@ -107,9 +107,9 @@ canvas.webgl{touch-action:none}
    <button id="aboutBtn">SOBRE LA OBRA</button>
    <a id="lab" href="../autopoiesis-menu/">LABORATORIO VR</a>
   </div>
-  <p id="status" role="status">Comprobando compatibilidad WebXR…</p>
+  <p id="status" role="status">Cargando la escena y el acceso a VR…</p>
   <div id="about" hidden>Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. El visitante no crea este universo: entra en relación con él.</div>
-  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">autopoesis-bosque-r18</span></p>
+  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">autopoesis-bosque-r18.1</span></p>
  </div>
 </main>
 <nav id="previewControls" aria-label="Vista 360°" hidden>
@@ -118,6 +118,7 @@ canvas.webgl{touch-action:none}
 </nav>
 <button id="exitVR">SALIR DE VR</button>
 <script type="module">
+async function initializeExperience(){
 const $=id=>document.getElementById(id);
 const enter=$('enter'),landing=$('landing'),status=$('status'),lang=$('lang'),subs=$('subs'),exitVR=$('exitVR');
 const copy={
@@ -165,11 +166,11 @@ try{
  setStatus(lang.value==='es'?'WebGL no está disponible en este navegador.':'WebGL is unavailable in this browser.');
  throw error;
 }
-renderer.xr.enabled=true;renderer.xr.setFramebufferScaleFactor(.82);renderer.setPixelRatio(Math.min(devicePixelRatio,1));renderer.setSize(innerWidth,innerHeight);
+renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local');renderer.xr.setFramebufferScaleFactor(.82);renderer.setPixelRatio(Math.min(devicePixelRatio,1));renderer.setSize(innerWidth,innerHeight);
 renderer.domElement.className='webgl';document.body.appendChild(renderer.domElement);
 const forest = new THREE.Group();
 scene.add(forest);
-scene.background.set(0x233d32);
+scene.background=new THREE.Color(0x233d32);
 scene.fog = new THREE.FogExp2(0x233d32,.079);
 renderer.xr.setFramebufferScaleFactor(.92);
 scene.add(new THREE.HemisphereLight(0xc7e8d4,0x635342,1.85));
@@ -497,7 +498,7 @@ function onXRSelect(event){
 }
 function textPanel(content,w,h,size=52,color='#D8D5CF',background=null){
  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256;
- const ctx=canvas.getContext('2d');if(background){ctx.fillStyle=background;ctx.beginPath();ctx.roundRect(4,4,1016,248,82);ctx.fill();ctx.strokeStyle='#8A8173';ctx.lineWidth=3;ctx.stroke()}
+ const ctx=canvas.getContext('2d');if(background){ctx.fillStyle=background;ctx.beginPath();if(typeof ctx.roundRect==='function')ctx.roundRect(4,4,1016,248,82);else ctx.rect(4,4,1016,248);ctx.fill();ctx.strokeStyle='#8A8173';ctx.lineWidth=3;ctx.stroke()}
  ctx.fillStyle=color;
  ctx.font=content==='Autopoesis' ? `${size}px "Instrument Serif", Georgia, serif` : `600 ${size}px "DM Sans", system-ui, sans-serif`;
  ctx.textAlign='center';ctx.textBaseline='middle';
@@ -561,11 +562,10 @@ function selectAction(action){
  if(action==='subtitles'){subs.checked=!subs.checked;refreshDOM()}
  if(action==='exit')session?.end().catch(console.warn);
 }
-function positionWorld(){
- const xrCamera=renderer.xr.getCamera(camera);
- xrCamera.updateMatrixWorld(true);
- xrCamera.getWorldPosition(pos);
- xrCamera.getWorldQuaternion(orient);
+function positionWorld(viewer){
+ const {position,orientation}=viewer.transform;
+ pos.set(position.x,position.y,position.z);
+ orient.set(orientation.x,orientation.y,orientation.z,orientation.w);
  horizontal.set(0,0,-1).applyQuaternion(orient);horizontal.y=0;
  if(horizontal.lengthSq()<.01)horizontal.set(0,0,-1);horizontal.normalize();
  const yaw=Math.atan2(-horizontal.x,-horizontal.z);
@@ -579,7 +579,8 @@ function positionWorld(){
 }
 renderer.xr.addEventListener('sessionstart',()=>{
 
- landing.hidden=true;document.body.classList.add('invr');mode='menu';rebuildMenu();menuReady=true;vrReady=true;menuPlaced=false;pinchHeld=false;setStatus(t().ready)
+ landing.hidden=true;document.body.classList.add('invr');
+ mode='menu';menuReady=true;menuPlaced=false;pinchHeld=false;
 });
 renderer.xr.addEventListener('sessionend',()=>{
  forest.position.set(0,0,0);forest.rotation.set(0,0,0);
@@ -599,7 +600,7 @@ renderer.setAnimationLoop((now,frame)=>{
    encounterMeasured=true;
    const ordered=frameIntervals.slice().sort((a,b)=>a-b);
    if(ordered.length)console.info('[Cosmo Fungi] Entrega de cuadros XR', {
-    revision:'autopoesis-bosque-r18', samples:ordered.length,
+    revision:'autopoesis-bosque-r18.1', samples:ordered.length,
     medianMs:ordered[Math.floor(ordered.length*.5)],
     p95Ms:ordered[Math.floor(ordered.length*.95)]
    });
@@ -614,12 +615,22 @@ renderer.setAnimationLoop((now,frame)=>{
  }
  const nowPhase=isVR?mode:previewPhase;
  updateForest(time,nowPhase,isVR?storyTime:previewElapsed,encounterDuration+obsidianDuration);
- menuRoot.visible=isVR;
+ menuRoot.visible=isVR&&menuPlaced;
  if(!isVR)focusDot.visible=false;
  if(isVR){
-  if(!menuPlaced && frame){positionWorld();menuPlaced=true;}
-
   const reference=renderer.xr.getReferenceSpace(),sources=session?.inputSources||[];
+  if(!menuPlaced && frame && reference){
+   const viewer=frame.getViewerPose(reference);
+   if(viewer){
+    positionWorld(viewer);
+    menuPlaced=true;
+    mode='encounter';
+    encounterStart=now;
+    encounterMeasured=false;
+    frameIntervals.length=0;
+    rebuildMenu();
+   }
+  }
   let pointedHit;
   for(const source of sources){
    pointedHit ||= webXRHit(frame,source,reference);
@@ -679,27 +690,32 @@ renderer.setAnimationLoop((now,frame)=>{
  renderer.render(scene,camera);
 });
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-if(!navigator.xr){setStatus(t().unsupported)}
-else try{
- const ok=await navigator.xr.isSessionSupported('immersive-vr');
-
- enter.disabled=!ok;setStatus(ok?t().ready:t().unsupported);
-}catch(error){setStatus('WebXR: '+error.message)}
 enter.addEventListener('click',async()=>{
  if(!navigator.xr)return;
  enter.disabled=true;setStatus(t().loading);
  try{
   // The browser gesture must originate the session request; this is the exact
   // pattern already validated by the user's Quest 3 baseline.
-  const newSession=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','hand-tracking']});
+  const newSession=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['hand-tracking']});
   session=newSession;
   newSession.addEventListener('selectstart',onXRSelect);
   newSession.addEventListener('end',()=>newSession.removeEventListener('selectstart',onXRSelect),{once:true});
   await renderer.xr.setSession(newSession);
  }catch(error){
-  setStatus('WebXR: '+error.name+' — '+error.message);
   if(session){try{await session.end()}catch{}}session=null;enter.disabled=false;
+  setStatus('WebXR: '+error.name+' — '+error.message);
  }
+});
+if(navigator.xr?.requestSession){
+ enter.disabled=false;
+ setStatus(lang.value==='es'?'Pulsa Entrar para abrir el recorrido en VR.':'Press Enter to open the VR experience.');
+}else{
+ setStatus(t().unsupported);
+}
+}
+initializeExperience().catch(error=>{
+ console.error('[Cosmo Fungi] Error al preparar la experiencia',error);
+ document.getElementById('status').textContent='No se pudo preparar la experiencia · '+error.message;
 });
 </script>
 </body>
