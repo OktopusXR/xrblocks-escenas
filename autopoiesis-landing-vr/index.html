@@ -71,7 +71,7 @@ const copy={
 };
 try{lang.value=sessionStorage.getItem('autoXR.language')||'es';subs.checked=sessionStorage.getItem('autoXR.subtitles')!=='false'}catch{}
 let mode='menu',session=null,vrReady=false,menuReady=false,menuRoot,menuButtons=[],sculpture,sculptureGroup,renderer,camera,scene,backButton,caption,handFactory;
-let lastSelection=0,wasNear=false,impulse=0,proximity=0,touched=0,activeHands=0,encounterStart=0;
+let lastSelection=0,wasNear=false,impulse=0,proximity=0,touched=0,activeHands=0,encounterStart=0,menuPlaced=false,pinchHeld=false;
 const clockSource={elapsed:0,prior:0};
 const setStatus=(message)=>{status.textContent=message;console.info('[Cosmo Fungi]',message)};
 function t(){return copy[lang.value]}
@@ -201,17 +201,21 @@ function positionWorld(){
  horizontal.set(0,0,-1).applyQuaternion(orient);horizontal.y=0;
  if(horizontal.lengthSq()<.01)horizontal.set(0,0,-1);horizontal.normalize();
  const yaw=Math.atan2(-horizontal.x,-horizontal.z);
- menuRoot.position.copy(pos).addScaledVector(horizontal,1.85);
- menuRoot.position.y=pos.y-.12;
+ const right=new THREE.Vector3(1,0,0).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
+ menuRoot.position.copy(pos).addScaledVector(horizontal,1.65);
+ menuRoot.position.y=pos.y+.24;
  menuRoot.rotation.set(0,yaw,0);
- sculptureGroup.position.copy(pos).addScaledVector(horizontal,1.37);
- sculptureGroup.position.y=pos.y+.33;
+ // The reactive object sits within arm's reach and to the user's right.
+ sculptureGroup.position.copy(pos).addScaledVector(horizontal,.72).addScaledVector(right,.43);
+ sculptureGroup.position.y=pos.y-.12;
+ menuRoot.updateMatrixWorld(true);
+ sculptureGroup.updateMatrixWorld(true);
 }
 renderer.xr.addEventListener('sessionstart',()=>{
- landing.hidden=true;document.body.classList.add('invr');mode='menu';rebuildMenu();menuReady=true;vrReady=true;positionWorld();setStatus(t().ready)
+ landing.hidden=true;document.body.classList.add('invr');mode='menu';rebuildMenu();menuReady=true;vrReady=true;menuPlaced=false;pinchHeld=false;setStatus(t().ready)
 });
 renderer.xr.addEventListener('sessionend',()=>{
- session=null;menuReady=false;landing.hidden=false;document.body.classList.remove('invr');enter.disabled=false;mode='menu';
+ session=null;menuReady=false;menuPlaced=false;pinchHeld=false;landing.hidden=false;document.body.classList.remove('invr');enter.disabled=false;mode='menu';
 });
 exitVR.addEventListener('click',()=>session?.end());
 let previous=performance.now();
@@ -223,31 +227,44 @@ renderer.setAnimationLoop((now,frame)=>{
  menuRoot.visible=isVR;
  sculptureGroup.visible=isVR;
  if(isVR){
+  if(!menuPlaced && frame){positionWorld();menuPlaced=true;}
   sky.position.copy(renderer.xr.getCamera(camera).getWorldPosition(tempVec));
   const reference=renderer.xr.getReferenceSpace(),sources=session?.inputSources||[];
-  let minDistance=Infinity;activeHands=0;
+  let minDistance=Infinity;activeHands=0;let anyPinching=false;
   if(frame&&reference){
    for(const source of sources){
     if(!source.hand)continue;activeHands++;
-    for(const jointName of ['index-finger-tip','thumb-tip']){
-     const joint=source.hand.get(jointName);if(!joint)continue;
-     const pose=frame.getJointPose(joint,reference);if(!pose)continue;
-     const pp=pose.transform.position;
+    const tip=source.hand.get('index-finger-tip');
+    const thumb=source.hand.get('thumb-tip');
+    const distal=source.hand.get('index-finger-phalanx-distal');
+    const indexPose=tip&&frame.getJointPose(tip,reference);
+    const thumbPose=thumb&&frame.getJointPose(thumb,reference);
+    const distalPose=distal&&frame.getJointPose(distal,reference);
+    if(indexPose){
+     const pp=indexPose.transform.position;
      localTip.set(pp.x,pp.y,pp.z);
      minDistance=Math.min(minDistance,localTip.distanceTo(sculptureGroup.position));
-     // Touch a menu panel with the index fingertip; 3D transforms keep it head-facing.
-     if(jointName==='index-finger-tip'){
-      for(const btn of menuButtons){
-       btn.mesh.worldToLocal(tempVec.copy(localTip));
-       const halfW=.69,halfH=.1125;
-       if(Math.abs(tempVec.x)<halfW && Math.abs(tempVec.y)<halfH && Math.abs(tempVec.z)<.095){
-        selectAction(btn.action);break;
-       }
-      }
+    }
+    if(thumbPose){
+     const p=thumbPose.transform.position;
+     minDistance=Math.min(minDistance,Math.hypot(p.x-sculptureGroup.position.x,p.y-sculptureGroup.position.y,p.z-sculptureGroup.position.z));
+    }
+    if(indexPose&&thumbPose){
+     const a=indexPose.transform.position,b=thumbPose.transform.position;
+     const pinching=Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)<.034;
+     if(pinching)anyPinching=true;
+     if(pinching&&!pinchHeld&&distalPose){
+      const d=distalPose.transform.position;
+      const origin=new THREE.Vector3(a.x,a.y,a.z);
+      const direction=new THREE.Vector3(a.x-d.x,a.y-d.y,a.z-d.z).normalize();
+      raycaster.set(origin,direction);
+      const hits=raycaster.intersectObjects(menuButtons.map(btn=>btn.mesh),false);
+      if(hits.length)selectAction(hits[0].object.userData.action);
      }
     }
    }
   }
+  pinchHeld=anyPinching;
   const approach=Number.isFinite(minDistance)?THREE.MathUtils.clamp((.83-minDistance)/.43,0,1):0;
   proximity=THREE.MathUtils.damp(proximity,approach,5,dt);
   const isTouch=minDistance<.34;
