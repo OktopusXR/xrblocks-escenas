@@ -140,3 +140,8 @@ Plan de implementación detallado: [BRIEF.md](./BRIEF.md).
 
 - Referentes de dirección: Evolver y We Live in an Ocean of Air (Marshmallow Laser Feast), Meandering River (onformative). Referentes técnicos: tipografía e interfaz espacial de Meta Horizon OS y materiales estándar de Three.js. La guía de color y morfología de Cosmo Fungi sigue en Drive.
 - En `336aeb7f5ceaaca1cefe273f95c6a5639318e82b`: Instrument Serif para el título, DM Sans para controles, filtrado tipográfico y realce al apuntar con mano o controlador. Reflejos ambientales estáticos en los minerales e iridiscencia limitada a Nácar. Sintaxis verificada. Pendientes publicación y prueba estereoscópica en Quest 3.
+
+### 3 dic 2026 · Composición del vestíbulo
+
+- La URL pública fue comprobada con la revisión anterior, que Ricardo percibió demasiado similar a la previa. En `cbbe2c78e1216f8e1a74803ea6f9ddf12cfed827`, el título pasa arriba y los controles abajo para liberar el centro a la tríada. La luz de entrada ya muestra la materialidad de las piezas antes de El Encuentro. La interacción cercana queda abajo a la derecha.
+- Sintaxis verificada. Pendiente confirmar publicación y presentación en Quest 3.
