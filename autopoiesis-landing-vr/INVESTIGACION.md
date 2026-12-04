@@ -148,3 +148,29 @@ Cambié solo el último valor de la tercera tupla de estratos (tilt, radianes), 
 | 1,35 | 2 | — | — | — |
 
 A 1,10 se obtuvieron 7,5 % más píxeles de abertura sumados que en la base, con 160 triángulos menos. Las mismas tres direcciones siguen cerradas. A 1,35 el control de conectividad detuvo el candidato antes de exportar. Los píxeles son una métrica geométrica de pantalla ortográfica, no un juicio de forma final ni una medida de coste en Quest. Para el A/B visual, comparar 0,80 y 1,10. Para investigar aperturas laterales, cambiar el eje de un estrato o agregar una abertura oblicua y evaluar cobertura angular antes de maximizar el área acumulada. Este barrido es una búsqueda paramétrica determinista. Sin entrenamiento, inferencia ni optimización bayesiana.
+
+## 4 de diciembre · Variante de Jade legible alrededor de la pieza
+
+Probé seis rotaciones en torno a Z, aplicadas a un solo estrato sobre la base de inclinación 0,80. Los seis candidatos conservaron una componente y pasaron la comprobación de aristas manifold del generador. Repetí las 16 vistas con las mismas condiciones. Identificadores en orden: estrato 0 a +0,55 y +1,00 radianes, estrato 1 a −0,55 y +1,00, estrato 2 a +0,70 y +1,25.
+
+```text
+/tmp/ax0.log ['RESULT 1 -6 14230'] 15 4149
+/tmp/ax1.log ['RESULT 1 -6 14666'] 16 4229
+/tmp/ax2.log ['RESULT 1 -6 14660'] 14 3863
+/tmp/ax3.log ['RESULT 1 -10 15242'] 13 3491
+/tmp/ax4.log ['RESULT 1 -10 14610'] 16 3708
+/tmp/ax5.log ['RESULT 1 -8 14388'] 16 3645
+```
+
+La variante 1 ofrece la mejor combinación observada de cobertura (16/16) y área proyectada de aberturas (4.229 píxeles acumulados entre los candidatos 16/16), con 14.666 triángulos. En los cuatro perfiles en que entren dos alturas y dos azimuts, las áreas sumadas por vista son 238, 238, 154 y 36 píxeles. La base tenía 0, 0, 0 y 31. La variante 5 conserva 16/16 con 278 triángulos menos, pero menor área acumulada. Elegir variante 1 para la primera comparación de arte con r9. Esta selección es una comparación pequeña de parámetros y no un resultado de entrenamiento.
+
+Para reproducir la variante 1, dentro del bucle de puntos del generador, después de asignar v.co y antes de v.radius:
+
+```python
+if j == 0:
+    dx, dy = v.co.x - x, v.co.y - y
+    v.co.x = x + dx * math.cos(1.0) - dy * math.sin(1.0)
+    v.co.y = y + dx * math.sin(1.0) + dy * math.cos(1.0)
+```
+
+Pendiente comparación en pantalla con pigmento y luz y luego en Quest. La lectura se refiere a proyecciones de malla a ocho azimuts y dos alturas, sin garantía para todos los ángulos intermedios.
