@@ -92,7 +92,7 @@ h1{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:clamp(
   </div>
   <p id="status" role="status">Comprobando compatibilidad WebXR…</p>
   <div id="about" hidden>Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. El visitante no crea este universo: entra en relación con él.</div>
-  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">landing-autopoesis-r8</span></p>
+  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">landing-autopoesis-360-r9</span></p>
  </div>
 </main>
 <button id="exitVR">SALIR DE VR</button>
@@ -131,6 +131,11 @@ const typefaceReady = Promise.allSettled([
 ]);
 typefaceReady.then(() => { if (menuReady) rebuildMenu(); });
 const {XRHandModelFactory}=await import('three/addons/webxr/XRHandModelFactory.js');
+const [{Line2},{LineGeometry},{LineMaterial}]=await Promise.all([
+ import('three/addons/lines/Line2.js'),
+ import('three/addons/lines/LineGeometry.js'),
+ import('three/addons/lines/LineMaterial.js')
+]);
 scene=new THREE.Scene();scene.background=new THREE.Color('#0D1114');
 
 // Static reflection cards give the minerals a readable specular edge in stereo.
@@ -376,22 +381,29 @@ function createMembraneTexture(){
 
 const membraneTexture=createMembraneTexture();
 const currentTime={value:0};
+// Angles are relative to the arrival direction. The composition stays in world space.
+const sectors=[-.34,-1.70,1.77,3.10].map(angle=>{
+ const group=new THREE.Group();
+ group.rotation.y=angle;
+ membraneField.add(group);
+ return group;
+});
 const ribbons = [
- [-.25,.07,-3.0,.35,0xD9A79A],
- [.15,-.45,-3.7,2.4,0xC7B8D9],
- [-.02,.62,-4.2,4.1,0x7E9A7A],
- [.43,.13,-4.6,5.4,0xE3B68B]
+ [-.86,-.05,-4.5,.35,0xD9A79A,1],
+ [.15,-.45,-3.7,2.4,0xC7B8D9,2],
+ [-.02,.62,-4.2,4.1,0x7E9A7A,3],
+ [.43,-.74,-4.6,5.4,0xE3B68B,0]
 ];
-for(const [x,y,z,phase,color] of ribbons){
+for(const [x,y,z,phase,color,sector] of ribbons){
  const positions=[],coords=[],indices=[];
  const segments=76;
  for(let i=0;i<=segments;i++){
   const u=i/segments;
   const taper=Math.sin(Math.PI*u);
   const arc=u*6.0+phase;
-  const width=(.024+.11*taper)*(.57+.43*Math.sin(arc*1.65)**2);
+  const width=(.011+.063*taper)*(.47+.53*Math.sin(arc*1.65)**2);
   for(const side of [-1,1]){
-   positions.push((u-.5)*5.4,
+   positions.push((u-.5)*(sector===0?3.0:4.6),
     Math.sin(arc)*.59+Math.sin(arc*2.1)*.16+side*width*Math.cos(arc*.8),
     Math.cos(arc)*.62+side*width*Math.sin(arc*.8));
    coords.push(u,side*.5+.5);
@@ -430,27 +442,46 @@ for(const [x,y,z,phase,color] of ribbons){
     float fade=1.0-smoothstep(.98,1.0,across);
     float flow=.55+.45*sin(pathUV.x*15.0-phase-time*.62);
     vec3 glazed=mix(tint,vec3(.81,.68,.56),edge*.41);
-    gl_FragColor=vec4(glazed*(.60+.30*flow),tip*fade*(.085+.22*edge)*(.50+.50*flow));
+    gl_FragColor=vec4(glazed*(.60+.30*flow),tip*fade*(.052+.17*edge)*(.46+.54*flow));
     #include <colorspace_fragment>
    }
   `
  });
  const ribbon=new THREE.Mesh(geometry,material);
  ribbon.position.set(x,y,z);
- membraneField.add(ribbon);
+ sectors[sector].add(ribbon);
 }
 
-const motes=new Float32Array(480*3), moteSeeds=new Float32Array(480);
+// World-space widths keep these few connecting threads consistent between eyes.
+for(const [sector,tint,phase] of [[1,0xD9A79A,.4],[2,0xA58FA8,1.7],[3,0xBAC1A4,3.0]]){
+ const points=[];
+ for(let i=0;i<=64;i++){
+  const u=i/64;
+  points.push((u-.5)*4.1,
+   .30+.34*Math.sin(u*6.1+phase)+.11*Math.sin(u*15+phase),
+   -3.6+.5*Math.cos(u*5.9+phase)-.44*u);
+ }
+ const geometry=new LineGeometry();
+ geometry.setPositions(points);
+ const material=new LineMaterial({
+  color:tint, linewidth:.004, worldUnits:true,
+  transparent:true, opacity:.30, depthWrite:false
+ });
+ sectors[sector].add(new Line2(geometry,material));
+}
+
+const motes=new Float32Array(320*3), moteSeeds=new Float32Array(320);
 let moteState=8039;
 function moteRandom(){
  moteState=(Math.imul(moteState,1664525)+1013904223)>>>0;
  return moteState/4294967296;
 }
 for(let i=0;i<moteSeeds.length;i++){
- const depth=moteRandom();
- motes[i*3]=(moteRandom()-.5)*(5.0+depth*2.8);
- motes[i*3+1]=(moteRandom()-.5)*3.5;
- motes[i*3+2]=-2-depth*5.2;
+ const radius=2.5+moteRandom()*4.0;
+ const angle=.39+moteRandom()*(Math.PI*2-.78);
+ motes[i*3]=Math.sin(angle)*radius;
+ motes[i*3+1]=(moteRandom()-.5)*3.9;
+ motes[i*3+2]=-Math.cos(angle)*radius;
  moteSeeds[i]=moteRandom();
 }
 const moteGeometry=new THREE.BufferGeometry();
@@ -471,7 +502,7 @@ const moteMaterial=new THREE.ShaderMaterial({
    vec4 view=modelViewMatrix*vec4(p,1.0);
    float depth=max(1.0,-view.z);
    gl_PointSize=clamp((4.2+seed*6.6)/depth,1.0,4.5);
-   brightness=(.52+.48*sin(seed*77.0+time*.76))*clamp(1.5/depth,.14,.75);
+   brightness=(.72+.28*sin(seed*77.0+time*.46))*clamp(1.25/depth,.12,.58);
    kind=seed;
    gl_Position=projectionMatrix*view;
   }
@@ -489,10 +520,11 @@ const moteMaterial=new THREE.ShaderMaterial({
 });
 membraneField.add(new THREE.Points(moteGeometry,moteMaterial));
 const membranes = [
- {phase:.6, position:[-.76,.19,-3.25], rotation:[.18,.43,.29], tint:0xD9A79A},
- {phase:2.4, position:[.82,-.37,-4.00], rotation:[-.25,-.57,-.47], tint:0x8FA986},
- {phase:4.0, position:[.11,.29,-3.55], rotation:[.48,.22,.76], tint:0xC7B8D9}
-].map(({phase,position,rotation,tint})=>{
+ {phase:.9, sector:0, scale:.48, position:[.66,.75,-4.72], rotation:[.26,-.50,.48], tint:0xC7B8D9},
+ {phase:.6, sector:1, scale:1.05, position:[-.36,.38,-3.83], rotation:[.18,.43,.40], tint:0xD9A79A},
+ {phase:2.4, sector:2, scale:1.10, position:[.46,-.42,-4.00], rotation:[-.25,-.57,-.47], tint:0x8FA986},
+ {phase:4.0, sector:3, scale:1.22, position:[.05,.28,-4.15], rotation:[.48,.22,.76], tint:0xC7B8D9}
+].map(({phase,sector,scale,position,rotation,tint})=>{
  const material=new THREE.ShaderMaterial({
   side:THREE.DoubleSide, transparent:true, depthWrite:false,
   uniforms:{time:{value:0},reveal:{value:0},phase:{value:phase},tint:{value:new THREE.Color(tint)},web:{value:membraneTexture}},
@@ -585,7 +617,8 @@ const membranes = [
  const mesh=new THREE.Mesh(buildMembrane(phase),material);
  mesh.position.set(...position);
  mesh.rotation.set(...rotation);
- membraneField.add(mesh);
+ mesh.scale.setScalar(scale);
+ sectors[sector].add(mesh);
  return {mesh,phase,restRoll:rotation[2]};
 });
 
@@ -848,7 +881,7 @@ renderer.setAnimationLoop((now,frame)=>{
    encounterMeasured=true;
    const ordered=frameIntervals.slice().sort((a,b)=>a-b);
    if(ordered.length)console.info('[Cosmo Fungi] Entrega de cuadros XR', {
-    revision:'landing-autopoesis-r8', samples:ordered.length,
+    revision:'landing-autopoesis-360-r9', samples:ordered.length,
     medianMs:ordered[Math.floor(ordered.length*.5)],
     p95Ms:ordered[Math.floor(ordered.length*.95)]
    });
