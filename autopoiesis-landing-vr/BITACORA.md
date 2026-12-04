@@ -175,3 +175,8 @@ Plan de implementación detallado: [BRIEF.md](./BRIEF.md).
 
 - Revisión `landing-iridiscencia-r7` (`cce2865d29b1747c5bd5aef59e61de6d981f02b4`). El shader combina filamentos, un velo y acumulaciones nacaradas mediante un mapa celular irregular de 256 × 256 generado una vez localmente, con mipmaps. Ese mapa modula espesor aparente y relieve para acercar la materia a la imagen maestra del storyboard.
 - Sintaxis JS y generación reproducible de los tres canales verificadas. Queda comprobar publicación, textura estereoscópica y fluidez en Quest 3. Se cierra el trabajo de esta sesión con el landing como punto de continuidad.
+
+### 4 dic 2026 · Cierre visual de Autopoesis
+
+- Revisión `landing-autopoesis-r8` (`a37f28c776a9756fcd64fb0304644c8f9d09b598`). Título Autopoesis en web y VR. Cuatro cintas translúcidas y 480 partículas pequeñas comparten la composición de membranas con textura iridiscente. Todo es visible desde la entrada a VR. Las partículas se agrupan en una sola geometría y usan movimiento calculado en GPU.
+- Se verificó la sintaxis del módulo. Pendiente confirmar revisión pública y valoración física de profundidad y fluidez en Quest 3.
