@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0D1114">
+<meta name="theme-color" content="#151023">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600&amp;family=Instrument+Serif&amp;display=swap">
 <title>Autopoesis — Cosmo Fungi</title>
 <style>
@@ -109,7 +109,7 @@ canvas.webgl{touch-action:none}
   </div>
   <p id="status" role="status">Cargando la escena y el acceso a VR…</p>
   <div id="about" hidden>Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. El visitante no crea este universo: entra en relación con él.</div>
-  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">autopoesis-bosque-r18.1</span></p>
+  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">autopoesis-bosque-r18.2</span></p>
  </div>
 </main>
 <nav id="previewControls" aria-label="Vista 360°" hidden>
@@ -170,13 +170,48 @@ renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local');renderer.xr.
 renderer.domElement.className='webgl';document.body.appendChild(renderer.domElement);
 const forest = new THREE.Group();
 scene.add(forest);
-scene.background=new THREE.Color(0x233d32);
-scene.fog = new THREE.FogExp2(0x233d32,.079);
+scene.background=new THREE.Color(0x1d1737);
+scene.fog = new THREE.FogExp2(0x2c2147,.062);
 renderer.xr.setFramebufferScaleFactor(.92);
-scene.add(new THREE.HemisphereLight(0xc7e8d4,0x635342,1.85));
-const daylight = new THREE.DirectionalLight(0xffe2b5,1.6);
-daylight.position.set(-4,7,-2);
-scene.add(daylight);
+scene.add(new THREE.HemisphereLight(0xbfccff,0x32114f,1.65));
+const key = new THREE.DirectionalLight(0xa4f4e7,2.05);
+key.position.set(-4,6,-3);
+const rim = new THREE.DirectionalLight(0xe28df4,1.1);
+rim.position.set(5,2,6);
+scene.add(key,rim);
+
+// One shared material recipe for nacre microstructure. Surface-local coordinates
+// keep the grain attached to each shape and avoid stereo screen-space effects.
+function spectralSurface({roughness=.62,grain=1,glint=.34,vertexColors=false,side=THREE.FrontSide}={}){
+ const material = new THREE.MeshStandardMaterial({roughness,metalness:.08,vertexColors,side});
+ material.customProgramCacheKey=()=> 'cosmo-spectral-r182';
+ material.onBeforeCompile=shader=>{
+  shader.uniforms.uGrain={value:grain};
+  shader.uniforms.uGlint={value:glint};
+  shader.vertexShader=shader.vertexShader
+   .replace('#include <common>','#include <common>\nvarying vec3 vMatter;')
+   .replace('#include <begin_vertex>','#include <begin_vertex>\nvMatter=position;');
+  shader.fragmentShader=shader.fragmentShader
+   .replace('#include <common>',`#include <common>
+    varying vec3 vMatter;
+    uniform float uGrain;
+    uniform float uGlint;
+    float matterVeins(vec3 p){
+     p*=uGrain;
+     float folds=sin(p.x*4.2+p.z*3.5+1.1*sin(p.y*6.4+p.z*2.));
+     return .5+.5*sin(p.y*14.+p.z*9.+3.1*folds+sin(p.x*17.));
+    }`)
+   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+    float veins=matterVeins(vMatter);
+    float width=max(fwidth(veins),.025);
+    float striae=smoothstep(.79-width,.90+width,veins);
+    float edge=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.35);
+    vec3 nacre=mix(vec3(.10,.72,.66),vec3(.79,.27,.66),.5+.5*sin(vMatter.y*2.4+vMatter.x*2.3+edge*4.));
+    diffuseColor.rgb*=.78+.23*veins;
+    totalEmissiveRadiance+=nacre*uGlint*(.10*striae+.46*striae*edge+.17*edge);`);
+ };
+ return material;
+}
 
 let seed = 82193;
 function random(){
@@ -192,19 +227,19 @@ function terrain(x,z){
 
 const ground = new THREE.PlaneGeometry(56,56,140,140);
 ground.rotateX(-Math.PI/2);
-const soil = new THREE.Color(0x51483b), moss = new THREE.Color(0x536138);
+const soil = new THREE.Color(0x282038), sediment = new THREE.Color(0x576383);
 const color = new THREE.Color(), soilColors=[];
 const vertices = ground.attributes.position;
 for(let i=0;i<vertices.count;i++){
  const x=vertices.getX(i), z=vertices.getZ(i);
  vertices.setY(i,terrain(x,z));
  const patches=Math.sin(x*1.7+z*.53)+Math.cos(z*2.3-x*.65)+.23*Math.cos(x*7-z*5);
- color.copy(soil).lerp(moss,smooth(patches,-.45,.77)).multiplyScalar(between(.79,1.13));
+ color.copy(soil).lerp(sediment,smooth(patches,-.45,.77)).multiplyScalar(between(.79,1.13));
  soilColors.push(color.r,color.g,color.b);
 }
 ground.setAttribute('color',new THREE.Float32BufferAttribute(soilColors,3));
 ground.computeVertexNormals();
-forest.add(new THREE.Mesh(ground,new THREE.MeshLambertMaterial({vertexColors:true})));
+forest.add(new THREE.Mesh(ground,spectralSurface({vertexColors:true,grain:.86,glint:.09,roughness:.89})));
 
 const transform = new THREE.Object3D(), up = new THREE.Vector3(0,1,0);
 const stoneGeometry = new THREE.IcosahedronGeometry(1,2);
@@ -214,13 +249,13 @@ for(let i=0;i<rockPositions.count;i++){
  const x=rockPositions.getX(i),y=rockPositions.getY(i),z=rockPositions.getZ(i);
  const variation=1+.14*Math.sin(x*7+z*3)*Math.cos(y*6-z*3)+.07*Math.sin(z*13+y*8);
  rockPositions.setXYZ(i,x*variation,y*variation,z*variation);
- const mossCover=smooth(y+.30*Math.sin(x*9+z*5),.10,.80);
- color.set(0xaaa9a6).lerp(new THREE.Color(0xb5c483),mossCover);
+ const lamination=smooth(y+.30*Math.sin(x*9+z*5),.10,.80);
+ color.set(0x9d8abd).lerp(new THREE.Color(0x9fc9d2),lamination);
  rockTints.push(color.r,color.g,color.b);
 }
 stoneGeometry.computeVertexNormals();
 stoneGeometry.setAttribute('color',new THREE.Float32BufferAttribute(rockTints,3));
-const stones=new THREE.InstancedMesh(stoneGeometry,new THREE.MeshLambertMaterial({vertexColors:true}),130);
+const stones=new THREE.InstancedMesh(stoneGeometry,spectralSurface({vertexColors:true,grain:1.6,glint:.25}),130);
 forest.add(stones);
 const nodes=[];
 function stone(index,x,z,size){
@@ -230,7 +265,7 @@ function stone(index,x,z,size){
  transform.rotation.set(0,between(0,6.28),0);
  transform.updateMatrix();
  stones.setMatrixAt(index,transform.matrix);
- stones.setColorAt(index,color.setHSL(between(.16,.27),between(.08,.21),between(.17,.31)));
+ stones.setColorAt(index,color.setHSL(between(.56,.77),between(.21,.49),between(.39,.62)));
  if(index<26)nodes.push(new THREE.Vector3(x,y+size*.58,z));
 }
 stone(0,-.92,-1.62,.66);
@@ -239,37 +274,111 @@ for(let i=1;i<stones.count;i++){
  stone(i,Math.cos(angle)*r,Math.sin(angle)*r,between(.16,i<26?.88:.61));
 }
 
-const barkGeometry=new THREE.CylinderGeometry(.55,1,1,7);
-const trunks=new THREE.InstancedMesh(barkGeometry,new THREE.MeshLambertMaterial(),4*72);
+// Bowed, fluted segments read as skeletal tissue. Endpoints remain attached
+// to the pulse graph, including the filaments that climb the structures.
+const spineGeometry=new THREE.CylinderGeometry(.30,1,1,11,16);
+const spineVertices=spineGeometry.attributes.position;
+for(let i=0;i<spineVertices.count;i++){
+ const x=spineVertices.getX(i),y=spineVertices.getY(i),z=spineVertices.getZ(i);
+ const t=y+.5,a=Math.atan2(z,x);
+ const taper=1+.24*Math.cos(5*a+8*t)+.19*Math.sin(t*10);
+ spineVertices.setXYZ(i,x*taper+1.24*Math.sin(t*Math.PI),y,z*taper+.55*Math.sin(t*2*Math.PI));
+}
+spineGeometry.computeVertexNormals();
+const trunks=new THREE.InstancedMesh(spineGeometry,spectralSurface({roughness:.43,grain:1.3,glint:.54}),4*72);
 forest.add(trunks);
 const forks=[];
+const structurePalette=[0x777aa6,0x7fa8a8,0xa480bc,0xc092a9,0x557a98];
 let branchIndex=0;
 function branch(a,b,radius){
  transform.position.copy(a).lerp(b,.5);
  transform.quaternion.setFromUnitVectors(up,new THREE.Vector3().subVectors(b,a).normalize());
- transform.scale.set(radius,a.distanceTo(b),radius*.89);
+ transform.rotateY(between(0,6.28));
+ transform.scale.set(radius,a.distanceTo(b),radius*.72);
  transform.updateMatrix();
  trunks.setMatrixAt(branchIndex,transform.matrix);
- trunks.setColorAt(branchIndex++,color.setHSL(.11,between(.12,.25),between(.18,.29)));
+ trunks.setColorAt(branchIndex++,color.set(structurePalette[Math.floor(between(0,structurePalette.length))]));
 }
 for(let i=0;i<72;i++){
- const angle=between(0,Math.PI*2), radius=between(4,23);
+ const angle=between(0,Math.PI*2), radius=between(3.4,23);
  const x=i===0?1.9:Math.cos(angle)*radius, z=i===0?-2.6:Math.sin(angle)*radius;
  const base=new THREE.Vector3(x,terrain(x,z),z);
- const joint=base.clone().add(new THREE.Vector3(between(-.45,.45),between(1.15,2.2),between(-.45,.45)));
- const crown=joint.clone().add(new THREE.Vector3(between(-.4,.4),between(1.1,2.8),between(-.5,.5)));
- const tip=joint.clone().add(new THREE.Vector3(between(.7,1.45)*(i%2?1:-1),between(.65,1.35),between(-.65,.65)));
- const leg=base.clone().lerp(joint,.47);
- branch(base,joint,.14);branch(joint,crown,.09);branch(joint,tip,.065);
- branch(leg,base.clone().add(new THREE.Vector3(-.55,.03,.28)),.091);
- if(i===0||radius<9)forks.push({base,joint,tip});
+ const outward=new THREE.Vector3(Math.cos(angle),0,Math.sin(angle));
+ const joint=base.clone().addScaledVector(outward,between(-1.0,-.37));
+ joint.y+=between(.85,1.65);
+ const crown=joint.clone().addScaledVector(outward,between(-1.8,-.72));
+ crown.y+=between(.83,2.35);
+ const tip=joint.clone().addScaledVector(outward,between(.85,1.85));
+ tip.y+=between(.3,1.45);
+ const runner=base.clone().add(new THREE.Vector3(-.76,.07,.41));
+ branch(base,joint,.24);branch(joint,crown,.165);branch(joint,tip,.136);
+ branch(base.clone().lerp(joint,.44),runner,.14);
+ if(i===0||radius<9)forks.push({base,joint,tip,crown});
 }
+
+// Folded laminae give the nearest organisms distinct silhouettes. They are
+// small opaque surfaces with thin edges, so their stereo depth stays stable.
+const laminaMaterial=spectralSurface({side:THREE.DoubleSide,roughness:.43,grain:2.4,glint:.73,vertexColors:true});
+const laminaPositions=[],laminaColors=[];
+const coolNacre=new THREE.Color(0x427e98),warmNacre=new THREE.Color(0xc39bc8);
+function lamina(root,end,width,roll){
+ const axis=end.clone().sub(root);
+ const side=new THREE.Vector3().crossVectors(axis,up).normalize().applyAxisAngle(axis.clone().normalize(),roll);
+ const normal=new THREE.Vector3().crossVectors(side,axis).normalize();
+ function put(i,j){
+  const t=i/16,u=j/8*2-1,edge=Math.pow(Math.sin(t*Math.PI),.78);
+  const r=root.clone().addScaledVector(axis,t)
+   .addScaledVector(side,width*u*edge*(1+.16*Math.sin(t*22+u*3)))
+   .addScaledVector(normal,width*edge*(.32*Math.cos(u*2.9)+.13*Math.sin(t*19+u*8)));
+  laminaPositions.push(...r.toArray());
+  color.copy(coolNacre).lerp(warmNacre,Math.abs(u)*.58+t*.31);
+  laminaColors.push(color.r,color.g,color.b);
+ }
+ for(let i=0;i<16;i++)for(let j=0;j<8;j++){
+  const t=(i+.5)/16,u=(j+.5)/8*2-1;
+  const pore=((t-.47)/.15)**2+((u-.21*Math.sin(roll*2))/.36)**2;
+  if(pore<1 || ((t-.70)/.082)**2+((u+.39)/.24)**2<1)continue;
+  put(i,j);put(i+1,j);put(i+1,j+1);
+  put(i,j);put(i+1,j+1);put(i,j+1);
+ }
+}
+for(const {joint,tip,crown} of forks){
+ lamina(joint.clone().lerp(tip,.22),tip,.27,between(-1,1));
+ lamina(joint.clone().lerp(crown,.29),crown,.34,between(-1.1,1.1));
+}
+const laminaGeometry=new THREE.BufferGeometry();
+laminaGeometry.setAttribute('position',new THREE.Float32BufferAttribute(laminaPositions,3));
+laminaGeometry.setAttribute('color',new THREE.Float32BufferAttribute(laminaColors,3));
+laminaGeometry.computeVertexNormals();
+forest.add(new THREE.Mesh(laminaGeometry,laminaMaterial));
+
+// A few twisted oval pores form loops at the scale of the visitor.
+const poreGeometry=new THREE.TorusGeometry(1,.092,8,36);
+const poreVertices=poreGeometry.attributes.position;
+for(let i=0;i<poreVertices.count;i++){
+ const x=poreVertices.getX(i),y=poreVertices.getY(i),z=poreVertices.getZ(i);
+ const a=Math.atan2(y,x),shape=1+.13*Math.sin(a*3)+.08*Math.cos(a*5);
+ poreVertices.setXYZ(i,x*shape+.11*y*y,y*shape,z*(1+.40*Math.cos(a*3))+.21*Math.sin(a*2));
+}
+poreGeometry.computeVertexNormals();
+const selectedForks=forks.slice(0,11);
+const pores=new THREE.InstancedMesh(poreGeometry,spectralSurface({roughness:.38,grain:1.85,glint:.64}),selectedForks.length);
+for(let i=0;i<selectedForks.length;i++){
+ const {joint,crown}=selectedForks[i];
+ transform.position.copy(joint).lerp(crown,.36);
+ transform.rotation.set(between(-.7,.65),between(-3,3),between(-.85,.90));
+ transform.scale.set(between(.27,.57),between(.57,.89),between(.66,1.02));
+ transform.updateMatrix();
+ pores.setMatrixAt(i,transform.matrix);
+ pores.setColorAt(i,color.set(structurePalette[i%structurePalette.length]));
+}
+forest.add(pores);
 
 // Distant cutout silhouettes supply a separate parallax layer behind the real trunks.
 const foliage=document.createElement('canvas');foliage.width=128;foliage.height=256;
 const ink=foliage.getContext('2d');
-ink.strokeStyle='#26342f';ink.lineCap='round';
-for(const [ax,ay,bx,by,w] of [[64,252,66,105,13],[66,105,51,9,7],[66,105,102,43,5],[66,158,27,85,6],[27,85,15,53,3],[64,132,94,102,4]]){
+ink.strokeStyle='#493153';ink.lineCap='round';
+for(const [ax,ay,bx,by,w] of [[58,252,83,157,17],[83,157,69,103,14],[69,103,31,52,11],[31,52,24,16,5],[83,157,105,112,13],[105,112,94,53,7]]){
  ink.lineWidth=w;ink.beginPath();ink.moveTo(ax,ay);ink.lineTo(bx,by);ink.stroke();
 }
 const silhouetteMap=new THREE.CanvasTexture(foliage);
@@ -287,7 +396,7 @@ for(let i=0;i<horizon.count;i++){
 forest.add(horizon);
 
 const obsidian = new THREE.Mesh(new THREE.IcosahedronGeometry(.23,1),new THREE.MeshStandardMaterial({
- color:0x192521,roughness:.37,metalness:.24,flatShading:true,emissive:0x598f6c,emissiveIntensity:.12
+ color:0x201630,roughness:.37,metalness:.24,flatShading:true,emissive:0x8670b4,emissiveIntensity:.12
 }));
 obsidian.position.copy(nodes[0]).add(new THREE.Vector3(0,.43,0));
 obsidian.scale.set(.79,1.38,.91);
@@ -296,9 +405,9 @@ forest.add(obsidian);
 const fissure=new THREE.Line(new THREE.BufferGeometry().setFromPoints([
  new THREE.Vector3(-.094,-.144,.178),new THREE.Vector3(-.044,-.054,.219),
  new THREE.Vector3(.031,.014,.230),new THREE.Vector3(.061,.114,.195)
-]),new THREE.LineBasicMaterial({color:0xa7e9b5,transparent:true,opacity:0}));
+]),new THREE.LineBasicMaterial({color:0xb8f8f0,transparent:true,opacity:0}));
 obsidian.add(fissure);
-const mineralGlow=new THREE.PointLight(0xaaf7be,0,2);
+const mineralGlow=new THREE.PointLight(0x9bd9ff,0,2);
 mineralGlow.position.copy(obsidian.position).add(new THREE.Vector3(.08,.02,.09));
 forest.add(mineralGlow);
 
@@ -335,16 +444,16 @@ for(let i=1;i<nodes.length;i++){
  for(let j=1;j<i;j++)if(nodes[j].distanceToSquared(node)<closest.distanceToSquared(node))closest=nodes[j];
  weave(closest,node,-.21,7);
 }
-for(const {base,joint,tip} of forks){
+for(const {base,joint,tip,crown} of forks){
  const nearest=nodes.reduce((a,b)=>a.distanceToSquared(base)<b.distanceToSquared(base)?a:b);
- weave(nearest,base,.07,5);weave(base,joint,.02,8);weave(joint,tip,-.08,7);
+ weave(nearest,base,.07,5);weave(base,joint,.02,8);weave(joint,tip,-.08,7);weave(joint,crown,.19,5);
  // Narrow translucent webbing climbs the same branches as the strands.
  const fan=new THREE.BufferGeometry();
  const edge=base.clone().lerp(joint,.63);
  const positions=[...edge.toArray(),...joint.toArray(),...tip.toArray()];
  fan.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
  const membrane=new THREE.Mesh(fan,new THREE.MeshBasicMaterial({
-  color:0x84b69d,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide
+  color:0x9c9de8,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide
  }));
  membrane.userData.distance=base.distanceTo(origin);
  forest.add(membrane);
@@ -375,7 +484,7 @@ forest.add(new THREE.LineSegments(web,new THREE.ShaderMaterial({
   float climb=1.-smoothstep(growth*2.9,growth*2.9+.35,state.y);
   float light=.048*basal+(.15*wake+.74*pulse)*max(basal,growth*climb)*afterglow;
   light*= (.64+.36*cos(state.z))*exp(-.006*state.w*state.w);
-  gl_FragColor=vec4(mix(vec3(.29,.61,.41),vec3(.76,.98,.8),pulse),light);
+  gl_FragColor=vec4(mix(vec3(.28,.57,.86),vec3(.77,1.,.97),pulse),light);
   #include <colorspace_fragment>
  }`
 })));
@@ -407,7 +516,7 @@ forest.add(new THREE.Points(sporesGeometry,new THREE.ShaderMaterial({
   float dotFalloff=1.-smoothstep(.08,.49,length(gl_PointCoord-.5));
   float blink=.5+.5*sin(state.x+time*.7);
   float light=(.06+.49*growth*afterglow)*blink*exp(-.006*state.y*state.y);
-  gl_FragColor=vec4(vec3(.84,.72,.43),dotFalloff*light);
+  gl_FragColor=vec4(mix(vec3(.93,.53,.85),vec3(.71,.91,1.),blink),dotFalloff*light);
   #include <colorspace_fragment>
  }`
 })));
@@ -600,7 +709,7 @@ renderer.setAnimationLoop((now,frame)=>{
    encounterMeasured=true;
    const ordered=frameIntervals.slice().sort((a,b)=>a-b);
    if(ordered.length)console.info('[Cosmo Fungi] Entrega de cuadros XR', {
-    revision:'autopoesis-bosque-r18.1', samples:ordered.length,
+    revision:'autopoesis-bosque-r18.2', samples:ordered.length,
     medianMs:ordered[Math.floor(ordered.length*.5)],
     p95Ms:ordered[Math.floor(ordered.length*.95)]
    });
