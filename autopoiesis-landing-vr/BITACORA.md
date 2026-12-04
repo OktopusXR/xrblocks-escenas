@@ -107,3 +107,10 @@ Plan de implementación detallado: [BRIEF.md](./BRIEF.md).
 - Estado de despliegue: **pendiente de confirmar qué rama publica GitHub Pages; no afirmar disponibilidad de la URL final**.
 - Estado de hardware: **sin prueba física de este nuevo candidato**. No confundir con el Hito 01 que sí fue comprobado previamente.
 - Próximo paso: comprobar despliegue sin alterar `main`, probar entrada VR/skybox/manos/menú en Quest y ajustar según resultado.
+
+
+### 3 dic 2026 · Protocolo de continuidad entre ChatGPT y Codex MCP
+- Se creó [CONTINUIDAD.md](./CONTINUIDAD.md) como **punto de entrada obligatorio para chats nuevos, teléfono, Chrome y Codex CLI con GitHub MCP**.
+- Cada sesión debe leer la rama y el último commit antes de actuar, distinguir código guardado/despliegue/prueba Quest y cerrar con un registro de resultados en esta bitácora.
+- El usuario continuará el vibe coding en una conversación nueva; **el cambio de chat no constituye cambio de estado del código**.
+- No se modificó ningún archivo de experiencia VR al registrar este protocolo.
