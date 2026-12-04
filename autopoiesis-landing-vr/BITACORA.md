@@ -135,3 +135,8 @@ Plan de implementación detallado: [BRIEF.md](./BRIEF.md).
 
 - En `64522051a9d56e1d24e5194adb200116faff6571` el menú pasa a tipografía suspendida, una acción principal y controles secundarios en línea. Coral, Jade y Nácar se componen de grupos de cavidades, planos y capas con siluetas diferenciadas según la guía escrita del storyboard. Las capas se agrupan por entidad para limitar las llamadas de dibujo.
 - Verificada la sintaxis. Pendiente comprobar la revisión publicada y evaluar fidelidad, lectura y estabilidad en Quest 3.
+
+### 3 dic 2026 · Referentes y acabado espacial
+
+- Referentes de dirección: Evolver y We Live in an Ocean of Air (Marshmallow Laser Feast), Meandering River (onformative). Referentes técnicos: tipografía e interfaz espacial de Meta Horizon OS y materiales estándar de Three.js. La guía de color y morfología de Cosmo Fungi sigue en Drive.
+- En `336aeb7f5ceaaca1cefe273f95c6a5639318e82b`: Instrument Serif para el título, DM Sans para controles, filtrado tipográfico y realce al apuntar con mano o controlador. Reflejos ambientales estáticos en los minerales e iridiscencia limitada a Nácar. Sintaxis verificada. Pendientes publicación y prueba estereoscópica en Quest 3.
