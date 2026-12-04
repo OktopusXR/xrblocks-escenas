@@ -71,6 +71,7 @@ const copy={
 };
 try{lang.value=sessionStorage.getItem('autoXR.language')||'es';subs.checked=sessionStorage.getItem('autoXR.subtitles')!=='false'}catch{}
 let mode='menu',session=null,vrReady=false,menuReady=false,menuRoot,menuButtons=[],sculpture,sculptureGroup,renderer,camera,scene,backButton,caption,handFactory;
+let sceneReveal=0;
 let lastSelection=0,wasNear=false,impulse=0,proximity=0,touched=0,activeHands=0,encounterStart=0,menuPlaced=false,pinchHeld=false;
 const clockSource={elapsed:0,prior:0};
 const setStatus=(message)=>{status.textContent=message;console.info('[Cosmo Fungi]',message)};
@@ -93,8 +94,8 @@ renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performan
 renderer.xr.enabled=true;renderer.xr.setFramebufferScaleFactor(.82);renderer.setPixelRatio(Math.min(devicePixelRatio,1));renderer.setSize(innerWidth,innerHeight);
 renderer.domElement.className='webgl';document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xD8D5CF,0x333b34,1.6));
-const keyLight=new THREE.PointLight(0xD7A25C,14,5);keyLight.position.set(-.9,2.3,-1.5);scene.add(keyLight);
-const fillLight=new THREE.PointLight(0xA58FA8,10,5);fillLight.position.set(1.4,1.4,-2);scene.add(fillLight);
+const keyLight=new THREE.PointLight(0xC7B8D9,20,8);
+const fillLight=new THREE.PointLight(0xD7A25C,12,8);
 // A 3D inverted skydome, not a flat background image. Slow directional gradients,
 // restrained ambient veils; no stars, planets or artificial horizon.
 const skyMat=new THREE.ShaderMaterial({
@@ -155,9 +156,10 @@ function mineralShell({ profile, outer, inner, lobes, twist, folds }) {
   const ridge = Math.sin(lobes * angle + point.y * twist);
   const ripple = Math.sin(point.y * folds + 2 * Math.cos(angle * 3));
   const radial = 1 + ridge * .16 + ripple * .048;
-  const depth = THREE.MathUtils.clamp(.45 + ridge * .24 + ripple * .23, 0, 1);
+  const stratum = Math.sin(point.y * (folds * .56) + angle * lobes);
+  const depth = THREE.MathUtils.clamp(.47 + ridge * .25 + ripple * .19 + stratum * .12, 0, 1);
   positions.setXYZ(i, point.x * radial, point.y + ridge * .09, point.z * radial);
-  tint.copy(innerColor).lerp(outerColor, depth);
+  tint.copy(innerColor).lerp(outerColor, depth).multiplyScalar(.76 + .24 * depth);
   colors.push(tint.r, tint.g, tint.b);
  }
  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
@@ -205,12 +207,9 @@ const mineralForms = [
  encounterWorld.add(group);
  return {group, material, baseY:shape.position[1], period:shape.period};
 });
-const encounterKey = new THREE.PointLight(0xC7B8D9, 28, 8);
-encounterKey.position.set(-.6,1.1,-1.45);
-encounterWorld.add(encounterKey);
-const encounterFill = new THREE.PointLight(0xD7A25C, 20, 8);
-encounterFill.position.set(1.5,-.16,-4.6);
-encounterWorld.add(encounterFill);
+keyLight.position.set(-.85,1.05,-1.45);
+fillLight.position.set(1.5,-.16,-4.6);
+encounterWorld.add(keyLight, fillLight);
 sculptureGroup=new THREE.Group();scene.add(sculptureGroup);
 const sculptMat=new THREE.MeshStandardMaterial({color:0xA58FA8,roughness:.38,metalness:.18,emissive:0x342639,emissiveIntensity:.2});
 const geo=organicGeometry(.29, 1.35, 1.23);sculpture=new THREE.Mesh(geo,sculptMat);sculptureGroup.add(sculpture);
@@ -234,7 +233,9 @@ for(let i=0;i<2;i++){
 function textPanel(content,w,h,size=52,color='#D8D5CF',background=null){
  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256;
  const ctx=canvas.getContext('2d');if(background){ctx.fillStyle=background;ctx.beginPath();ctx.roundRect(3,3,1018,250,36);ctx.fill();ctx.strokeStyle='#858F82';ctx.lineWidth=5;ctx.stroke()}
- ctx.fillStyle=color;ctx.font='600 '+size+'px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.fillStyle=color;
+ ctx.font=content==='COSMO FUNGI' ? `500 ${size}px Georgia, serif` : `500 ${size}px system-ui, sans-serif`;
+ ctx.textAlign='center';ctx.textBaseline='middle';
  const lines=Array.isArray(content)?content:[content];lines.forEach((str,i)=>ctx.fillText(str,512,128+(i-(lines.length-1)/2)*77,960));
  const tx=new THREE.CanvasTexture(canvas);tx.colorSpace=THREE.SRGBColorSpace;
  return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,side:THREE.DoubleSide}));
@@ -251,7 +252,7 @@ function addLine(label,y,w=.95){
 }
 function addButton(action,label,y){
  const primary = action === 'explore';
- const m=textPanel(label,1.22,.19,58,primary?'#111815':'#F1EAE1',primary?'#BCC8B7':'#202B29');
+ const m=textPanel(label,1.22,.19,58,primary?'#181918':'#E5DED4',primary?'#D8D5CF':'#222725');
  m.position.set(-.49,y,.012);m.userData.action=action;menuRoot.add(m);
  menuButtons.push({mesh:m,action});return m;
 }
@@ -322,9 +323,10 @@ renderer.setAnimationLoop((now,frame)=>{
   group.scale.setScalar(1 + Math.sin(phase) * .023);
   material.emissiveIntensity = .035 + (Math.sin(phase) + 1) * .025;
  });
- const reveal = mode === 'encounter' ? THREE.MathUtils.smoothstep((now-encounterStart)/1000,0,5) : 0;
- encounterKey.intensity = 10 + 26 * reveal;
- encounterFill.intensity = 6 + 16 * reveal;
+ const revealTarget = mode === 'encounter' ? THREE.MathUtils.smoothstep((now-encounterStart)/1000,0,4) : 0;
+ sceneReveal = THREE.MathUtils.damp(sceneReveal,revealTarget,3,dt);
+ keyLight.intensity = 16 + 20 * sceneReveal;
+ fillLight.intensity = 10 + 12 * sceneReveal;
  const isVR=renderer.xr.isPresenting;
  menuRoot.visible=isVR;
  encounterWorld.visible=isVR;
@@ -390,6 +392,8 @@ renderer.setAnimationLoop((now,frame)=>{
     menuRoot.remove(caption);caption.geometry.dispose();caption.material.map.dispose();caption.material.dispose();
     caption=textPanel(phrase,2.1,.16,37);caption.position.set(0,-.57,.03);menuRoot.add(caption);caption.userData.message=phrase;
    }
+   const cueTime = elapsed % 5;
+   caption.material.opacity = phrase ? Math.min(1,cueTime/.35,(5-cueTime)/.35) : 0;
   }else if(caption){menuRoot.remove(caption);caption.geometry.dispose();caption.material.map.dispose();caption.material.dispose();caption=null}
  }
  renderer.render(scene,camera);
