@@ -141,9 +141,9 @@ const encounterWorld = new THREE.Group();
 scene.add(encounterWorld);
 
 // A closed wall profile leaves a real opening and a shaded interior at each end.
-function mineralShell({ profile, outer, inner, lobes, twist, folds }) {
+function mineralShell({ profile, outer, inner, lobes, twist, folds, facets = 0 }) {
  const curve = new THREE.SplineCurve(profile.map(([radius, height]) => new THREE.Vector2(radius, height)));
- const geometry = new THREE.LatheGeometry(curve.getPoints(38), 64);
+ const geometry = new THREE.LatheGeometry(curve.getPoints(38), facets || 64);
  const positions = geometry.getAttribute('position');
  const colors = [];
  const outerColor = new THREE.Color(outer);
@@ -155,7 +155,7 @@ function mineralShell({ profile, outer, inner, lobes, twist, folds }) {
   const angle = Math.atan2(point.x, point.z);
   const ridge = Math.sin(lobes * angle + point.y * twist);
   const ripple = Math.sin(point.y * folds + 2 * Math.cos(angle * 3));
-  const radial = 1 + ridge * .16 + ripple * .048;
+  const radial = 1 + ridge * .20 + ripple * .065;
   const stratum = Math.sin(point.y * (folds * .56) + angle * lobes);
   const depth = THREE.MathUtils.clamp(.47 + ridge * .25 + ripple * .19 + stratum * .12, 0, 1);
   positions.setXYZ(i, point.x * radial, point.y + ridge * .09, point.z * radial);
@@ -172,19 +172,19 @@ const mineralForms = [
   // Coral: broad folds with a smaller recessed cavity.
   profile:[[.22,-.64],[.55,-.56],[.74,-.10],[.62,.34],[.46,.63],[.32,.53],[.39,.23],[.45,-.08],[.33,-.40],[.22,-.64]],
   outer:0xD9A79A, inner:0xC98D72, lobes:5, twist:2.8, folds:34,
-  position:[-1.35,-.16,-3.25], tilt:[.60,-.38], period:9.5, roughness:.72
+  position:[-1.65,-.14,-3.30], tilt:[1.01,-.38], period:9.5, roughness:.76
  },
  {
   // Jade: two compact interlocking shells expose dark openings.
   profile:[[.19,-.48],[.48,-.42],[.65,-.13],[.60,.22],[.43,.44],[.30,.40],[.34,.15],[.38,-.12],[.29,-.33],[.19,-.48]],
-  outer:0x7E9A7A, inner:0x5E7863, lobes:4, twist:1.7, folds:20,
-  position:[1.13,-.47,-2.76], tilt:[.74,.45], period:14.5, roughness:.53
+  outer:0x7E9A7A, inner:0x425C49, lobes:5, twist:1.7, folds:20, facets:15,
+  position:[1.45,-.48,-3.05], tilt:[1.10,.52], period:14.5, roughness:.53
  },
  {
   // Nácar: a thin flared rim around layered pearl and violet surfaces.
   profile:[[.14,-.63],[.29,-.39],[.49,-.14],[.62,.19],[.75,.58],[.65,.60],[.52,.29],[.38,-.05],[.24,-.38],[.14,-.63]],
   outer:0xD8D5CF, inner:0xA58FA8, lobes:3, twist:4.4, folds:49,
-  position:[.28,.61,-4.55], tilt:[.85,-.32], period:18, roughness:.37
+  position:[.16,.53,-4.05], tilt:[1.10,-.40], period:18, roughness:.33
  }
 ].map((shape, index) => {
  const group = new THREE.Group();
@@ -193,16 +193,38 @@ const mineralForms = [
   vertexColors:true, roughness:shape.roughness, metalness:.10 + index * .12,
   side:THREE.DoubleSide, emissive:shape.inner, emissiveIntensity:.045
  });
- const body = new THREE.Mesh(geometry, material);
- body.rotation.set(shape.tilt[0],0,shape.tilt[1]);
- group.add(body);
- if (index === 1 || index === 2) {
-  const layer = new THREE.Mesh(geometry, material);
-  layer.scale.setScalar(index === 1 ? .63 : .81);
-  layer.rotation.set(.84,.71,-.53);
-  layer.position.set(.27,-.14,.14);
-  group.add(layer);
- }
+ const layers = [
+  [
+   [0,0,0, ...shape.tilt, 0, 1],
+   [-.42,-.21,.18,1.28,-.78,1.4,.58],
+   [.43,.10,.20,.92,.95,-.7,.47],
+   [-.15,.38,-.19,.65,.35,1.1,.40],
+   [.18,-.37,.12,1.32,.60,2.1,.32]
+  ],
+  [
+   [0,0,0,...shape.tilt,0,1],
+   [.35,-.15,.14,.76,.94,.84,.73],
+   [-.37,.08,-.12,1.35,-.25,1.6,.63],
+   [.10,.28,-.20,.47,.90,2.0,.49]
+  ],
+  [
+   [0,0,0,...shape.tilt,0,1],
+   [.13,-.10,.07,1.23,-.49,.17,.86],
+   [.26,-.18,.12,1.36,-.59,.32,.72],
+   [.37,-.27,.16,1.49,-.69,.47,.58]
+  ]
+ ][index];
+ const shells = new THREE.InstancedMesh(geometry, material, layers.length);
+ const transform = new THREE.Object3D();
+ layers.forEach(([x,y,z,tip,roll,turn,scale], layerIndex) => {
+  transform.position.set(x,y,z);
+  transform.rotation.set(tip,turn,roll);
+  transform.scale.set(scale,scale,index === 2 ? scale * .84 : scale);
+  transform.updateMatrix();
+  shells.setMatrixAt(layerIndex,transform.matrix);
+ });
+ shells.instanceMatrix.needsUpdate=true;
+ group.add(shells);
  group.position.set(...shape.position);
  encounterWorld.add(group);
  return {group, material, baseY:shape.position[1], period:shape.period};
@@ -232,7 +254,7 @@ for(let i=0;i<2;i++){
 }
 function textPanel(content,w,h,size=52,color='#D8D5CF',background=null){
  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256;
- const ctx=canvas.getContext('2d');if(background){ctx.fillStyle=background;ctx.beginPath();ctx.roundRect(3,3,1018,250,36);ctx.fill();ctx.strokeStyle='#858F82';ctx.lineWidth=5;ctx.stroke()}
+ const ctx=canvas.getContext('2d');if(background){ctx.fillStyle=background;ctx.beginPath();ctx.roundRect(4,4,1016,248,82);ctx.fill();ctx.strokeStyle='#8A8173';ctx.lineWidth=3;ctx.stroke()}
  ctx.fillStyle=color;
  ctx.font=content==='COSMO FUNGI' ? `500 ${size}px Georgia, serif` : `500 ${size}px system-ui, sans-serif`;
  ctx.textAlign='center';ctx.textBaseline='middle';
@@ -247,34 +269,37 @@ function clearMenu(){
  }
  menuButtons=[];
 }
-function addLine(label,y,w=.95){
- const m=textPanel(label,w,.17,label==='COSMO FUNGI'?106:55);m.position.set(-.49,y,0);menuRoot.add(m);
+function addLine(label,x,y,width,height,size,color='#D8D5CF'){
+ const line = textPanel(label,width,height,size,color);
+ line.position.set(x,y,0);
+ line.renderOrder=3;
+ menuRoot.add(line);
 }
-function addButton(action,label,y){
- const primary = action === 'explore';
- const m=textPanel(label,1.22,.19,58,primary?'#181918':'#E5DED4',primary?'#D8D5CF':'#222725');
- m.position.set(-.49,y,.012);m.userData.action=action;menuRoot.add(m);
- menuButtons.push({mesh:m,action});return m;
+function addButton(action,label,x,y,width,height){
+ const mesh = textPanel(label,width,height,action==='explore'?76:66,
+  action==='explore'?'#F0E5D4':'#D8D5CF',action==='explore'?'#1B2424':null);
+ mesh.position.set(x,y,.012);
+ mesh.userData.action=action;
+ mesh.renderOrder=3;
+ menuRoot.add(mesh);
+ menuButtons.push({mesh,action});
 }
 function rebuildMenu(){
- clearMenu();caption=null;let p=t();
+ clearMenu();
+ caption=null;
+ const p=t();
  if(mode==='menu'){
-  const backing=textPanel('',1.68,1.94,40,'#D8D5CF','#101817');
-  backing.position.set(-.49,-.30,-.018);menuRoot.add(backing);
-  addLine('AUTOPOIESIS XR',.54,1.65);
-  addLine(p.menuTitle,.32,1.65);
-  addLine(p.menuSubtitle,.12,1.85);
-  addButton('explore',p.explore,-.19);
-  addButton('language',p.languageVR+lang.value.toUpperCase(),-.47);
-  addButton('subtitles',p.subsVR+(subs.checked?'ON':'OFF'),-.75);
-  addButton('exit',p.exit,-1.03);
+  const x=-.36;
+  addLine('AUTOPOIESIS XR',x,.32,.83,.10,59,'#BFB4A9');
+  addLine(p.menuTitle,x,.14,1.27,.20,129);
+  addLine(p.menuSubtitle,x,-.04,1.25,.105,60);
+  addButton('explore',p.explore+'  →',x,-.26,1.08,.18);
+  addButton('language',lang.value.toUpperCase(),x-.38,-.48,.24,.135);
+  addButton('subtitles',p.subsVR+(subs.checked?'ON':'OFF'),x,-.48,.50,.135);
+  addButton('exit',p.exit,x+.43,-.48,.35,.135);
  }else{
-  const back = addButton('back',p.back,-.89);
-  const exit = addButton('exit',p.exit,-.89);
-  back.position.x = -.45;
-  exit.position.x = .45;
-  back.scale.setScalar(.66);
-  exit.scale.setScalar(.66);
+  addButton('back',p.back,-.37,-.89,.56,.125);
+  addButton('exit',p.exit,.37,-.89,.48,.125);
  }
 }
 function selectAction(action){
