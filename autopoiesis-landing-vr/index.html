@@ -67,6 +67,9 @@ h1{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:clamp(
  #landing{align-items:safe center;padding-block:24px}
  h1{font-size:clamp(62px,11vw,112px)}
 }
+.subtitle{display:block;margin-top:.55em;font-family:"DM Sans",system-ui,sans-serif;font-size:clamp(15px,2vw,23px);font-weight:500;line-height:1.25;letter-spacing:.22em;text-transform:uppercase;color:#EBD1BF}
+#landing{background:linear-gradient(90deg,rgba(13,17,20,.95),rgba(13,17,20,.66) 40%,transparent 80%),linear-gradient(0deg,#0D1114,transparent 72%)}
+@media(max-width:660px){#landing{background:linear-gradient(0deg,#0D1114 10%,rgba(13,17,20,.92) 45%,transparent 100%)}}
 </style>
 <script type="importmap">{"imports":{
 "three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
@@ -76,8 +79,8 @@ h1{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:clamp(
 <body>
 <main id="landing">
  <div class="layout">
-  <div class="eyebrow">COSMO FUNGI · OKTOPUS ART STUDIO</div>
-  <h1>Autopoesis</h1>
+  <div class="eyebrow">OKTOPUS ART STUDIO</div>
+  <h1>Autopoesis<span class="subtitle">Cosmo Fungi</span></h1>
   <p class="lede" id="tagline">Un universo que existe antes de nuestra mirada.</p>
   <div class="options">
    <label><span id="langLabel">Idioma</span>
@@ -92,7 +95,7 @@ h1{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:clamp(
   </div>
   <p id="status" role="status">Comprobando compatibilidad WebXR…</p>
   <div id="about" hidden>Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. El visitante no crea este universo: entra en relación con él.</div>
-  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">landing-autopoesis-360-r9</span></p>
+  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">landing-inicio-r10</span></p>
  </div>
 </main>
 <button id="exitVR">SALIR DE VR</button>
@@ -812,12 +815,12 @@ function rebuildMenu(){
  caption=null;
  const p=t();
  if(mode==='menu'){
-  addLine('Autopoesis',0,.52,1.65,.27,171,'#F0E0D2');
-  addLine('COSMO FUNGI',0,.33,.74,.09,67,'#EBD1BF');
-  addButton('explore',lang.value==='es'?'Entrar al Encuentro   →':'Enter the Encounter   →',0,-.66,1.24,.22);
-  addButton('language',lang.value==='es'?'ES · EN':'EN · ES',-.46,-.90,.28,.13);
-  addButton('subtitles',p.subsVR+(subs.checked?'ON':'OFF'),0,-.90,.56,.13);
-  addButton('exit',p.exit,.45,-.90,.30,.13);
+  addLine('Autopoesis',0,.36,1.58,.24,164,'#F0E0D2');
+  addLine('COSMO FUNGI',0,.18,.68,.085,68,'#EBD1BF');
+  addButton('explore',lang.value==='es'?'Entrar al Encuentro   →':'Enter the Encounter   →',0,-.21,1.17,.20);
+  addButton('language',lang.value==='es'?'ES · EN':'EN · ES',-.46,-.42,.28,.13);
+  addButton('subtitles',p.subsVR+(subs.checked?'ON':'OFF'),0,-.42,.56,.13);
+  addButton('exit',p.exit,.45,-.42,.30,.13);
  }else{
   addButton('back',p.back,-.37,-.89,.56,.125);
   addButton('exit',p.exit,.37,-.89,.48,.125);
@@ -881,7 +884,7 @@ renderer.setAnimationLoop((now,frame)=>{
    encounterMeasured=true;
    const ordered=frameIntervals.slice().sort((a,b)=>a-b);
    if(ordered.length)console.info('[Cosmo Fungi] Entrega de cuadros XR', {
-    revision:'landing-autopoesis-360-r9', samples:ordered.length,
+    revision:'landing-inicio-r10', samples:ordered.length,
     medianMs:ordered[Math.floor(ordered.length*.5)],
     p95Ms:ordered[Math.floor(ordered.length*.95)]
    });
@@ -904,7 +907,7 @@ renderer.setAnimationLoop((now,frame)=>{
  for(const {mesh,phase,restRoll} of membranes){
   mesh.rotation.z=restRoll+.026*Math.sin(time*.29+phase);
   mesh.material.uniforms.time.value=time+phase;
-  mesh.material.uniforms.reveal.value=mode==='menu'?.88:Math.max(.88,sceneReveal);
+  mesh.material.uniforms.reveal.value=mode==='menu'?0.68:Math.max(.88,sceneReveal);
  }
  if(!isVR){
   encounterWorld.position.set(innerWidth<660?.1:1.28,1.78,0);
