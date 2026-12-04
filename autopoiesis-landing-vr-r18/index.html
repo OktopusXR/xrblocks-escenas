@@ -99,6 +99,7 @@ canvas.webgl{touch-action:none}
    <label><span id="langLabel">Idioma</span>
     <select id="lang"><option value="es">Español</option><option value="en">English</option></select>
    </label>
+   <label><input id="sound" type="checkbox" checked><span id="soundLabel">Sonido</span></label>
    <label><input id="subs" type="checkbox" checked><span id="subsLabel">Subtítulos</span></label>
   </div>
   <div class="actions">
@@ -109,12 +110,12 @@ canvas.webgl{touch-action:none}
   </div>
   <p id="status" role="status">Cargando la escena y el acceso a VR…</p>
   <div id="about" hidden>Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. El visitante no crea este universo: entra en relación con él.</div>
-  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">autopoesis-bosque-r18.4</span></p>
+  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">autopoesis-bosque-r18.5</span></p>
  </div>
 </main>
 <nav id="previewControls" aria-label="Vista 360°" hidden>
  <button data-phase="encounter">Encuentro</button><button data-phase="obsidian">OBSIDIAN</button>
- <button data-phase="fungi">Cosmo Fungi</button><button data-phase="end">Cierre</button><button id="closePreview">Volver</button>
+ <button data-phase="fungi">Cosmo Fungi</button><button data-phase="end">Cierre</button><button id="previewSound" type="button" aria-pressed="true">Sonido</button><button id="closePreview">Volver</button>
 </nav>
 <button id="exitVR">SALIR DE VR</button>
 <script type="module">
@@ -146,12 +147,179 @@ function refreshDOM(){
  $('tagline').textContent=t().tagline;enter.textContent=t().enter;$('aboutBtn').textContent=t().about;
  $('lab').textContent=t().lab;$('langLabel').textContent=t().language;$('subsLabel').textContent=t().subtitles;
  $('about').textContent=t().aboutText;exitVR.textContent=t().exit;
+ $('soundLabel').textContent=$('previewSound').textContent=lang.value==='es'?'Sonido':'Sound';
  savePrefs();if(menuReady)rebuildMenu();
 }
 $('aboutBtn').addEventListener('click',()=>{$('about').hidden=!$('about').hidden});
 lang.addEventListener('change',refreshDOM);subs.addEventListener('change',refreshDOM);
 refreshDOM();
 const THREE=await import('three');
+class CosmoSound {
+ constructor(){
+  this.enabled=true;
+  this.phase='silent';
+  this.emitters=[];
+  this.nextGrain=0;
+ }
+ wake(){
+  if(!this.enabled)return;
+  try{
+   if(!this.ctx)this.create();
+   if(this.ctx?.state==='suspended'){
+    this.ctx.resume().catch(error=>console.warn('[Cosmo Fungi] Audio:',error));
+   }
+   this.volume(.56);
+  }catch(error){console.warn('[Cosmo Fungi] Audio:',error);}
+ }
+ volume(level){
+  if(this.master)this.master.gain.setTargetAtTime(level,this.ctx.currentTime,.12);
+ }
+ setEnabled(enabled){
+  this.enabled=enabled;
+  if(enabled)this.wake();
+  else this.volume(0);
+ }
+ create(){
+  const Context=window.AudioContext||window.webkitAudioContext;
+  if(!Context)return;
+  this.ctx=new Context();
+  const ctx=this.ctx;
+  this.master=ctx.createGain();
+  this.master.gain.value=0;
+  const limiter=ctx.createDynamicsCompressor();
+  limiter.threshold.value=-14;
+  limiter.knee.value=16;
+  limiter.ratio.value=7;
+  this.master.connect(limiter).connect(ctx.destination);
+  this.bed=ctx.createGain();
+  this.bed.gain.value=0;
+  this.bed.connect(this.master);
+  this.tone=this.sample(2.2,(t,i,n)=>{
+   const envelope=(1-Math.exp(-t*26))*Math.exp(-t*2.25)*Math.min(1,(n-i)/1600);
+   return envelope*(.53*Math.sin(2*Math.PI*167*t)+.20*Math.sin(2*Math.PI*246*t)*Math.exp(-t)+
+    .15*Math.sin(2*Math.PI*391*t)*Math.exp(-t*2)+.07*Math.sin(2*Math.PI*623*t)*Math.exp(-t*3));
+  });
+  let brown=0,seed=447;
+  const noise=()=>{
+   seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+   return seed/2147483648-1;
+  };
+  this.strike=this.sample(2.8,t=>{
+   brown=brown*.91+noise()*.09;
+   const tone=Math.sin(2*Math.PI*(46*t+5*(1-Math.exp(-t*6))));
+   const e=(1-Math.exp(-t*32))*Math.exp(-t*2.1)*Math.min(1,(2.8-t)*7);
+   return e*(.59*tone+.21*brown+.12*Math.sin(2*Math.PI*109*t)*Math.exp(-t*4));
+  });
+  const drone=this.sample(8,t=>{
+   const angle=2*Math.PI*t/8;
+   return (.73+.27*Math.cos(angle))*(.38*Math.sin(47*2*Math.PI*t)+.24*Math.sin(70.5*2*Math.PI*t)+
+    .11*Math.sin(94*2*Math.PI*t)+.075*Math.sin(141*2*Math.PI*t+.7*Math.sin(angle)));
+  });
+  const source=ctx.createBufferSource();
+  source.buffer=drone;source.loop=true;source.connect(this.bed);source.start();
+  for(let i=0;i<8;i++){
+   const p=ctx.createPanner();
+   p.panningModel='HRTF';p.distanceModel='inverse';
+   p.refDistance=2.4;p.maxDistance=16;p.rolloffFactor=.65;
+   p.connect(this.master);
+   this.emitters.push(p);
+  }
+ }
+ sample(seconds,generate){
+  const n=Math.ceil(this.ctx.sampleRate*seconds);
+  const buffer=this.ctx.createBuffer(1,n,this.ctx.sampleRate);
+  const channel=buffer.getChannelData(0);
+  for(let i=0;i<n;i++)channel[i]=generate(i/this.ctx.sampleRate,i,n);
+  return buffer;
+ }
+ spatial(node,x,y,z){
+  const now=this.ctx.currentTime;
+  if(node.positionX){
+   node.positionX.setTargetAtTime(x,now,.04);
+   node.positionY.setTargetAtTime(y,now,.04);
+   node.positionZ.setTargetAtTime(z,now,.04);
+  }else node.setPosition(x,y,z);
+ }
+ anchor(forest,source){
+  this.forest=forest;
+  this.source=source;
+ }
+ hear(viewer,camera){
+  if(!this.ctx||!this.forest)return;
+  const p=viewer?.transform.position||camera.position;
+  const q=viewer?.transform.orientation||camera.quaternion;
+  const orientation=new THREE.Quaternion(q.x,q.y,q.z,q.w);
+  const forward=new THREE.Vector3(0,0,-1).applyQuaternion(orientation);
+  const up=new THREE.Vector3(0,1,0).applyQuaternion(orientation);
+  const listener=this.ctx.listener,t=this.ctx.currentTime;
+  this.spatial(listener,p.x,p.y,p.z);
+  if(listener.forwardX){
+   for(const [axis,key] of [['X','x'],['Y','y'],['Z','z']]){
+    listener['forward'+axis].setTargetAtTime(forward[key],t,.04);
+    listener['up'+axis].setTargetAtTime(up[key],t,.04);
+   }
+  }else listener.setOrientation(...forward.toArray(),...up.toArray());
+  const direction=(t*.23);
+  this.forest.updateWorldMatrix(true,false);
+  for(let i=0;i<this.emitters.length;i++){
+   const angle=direction+(i-1)*Math.PI*2/7;
+   const point=i===0?this.source.position.clone():new THREE.Vector3(Math.sin(angle)*4,.35+Math.sin(angle*2+t*.38)*.85,-Math.cos(angle)*4);
+   this.forest.localToWorld(point);
+   this.spatial(this.emitters[i],point.x,point.y,point.z);
+  }
+ }
+ play(buffer,level,rate,emitter,delay=0){
+  const source=this.ctx.createBufferSource(),gain=this.ctx.createGain();
+  source.buffer=buffer;source.playbackRate.value=rate;gain.gain.value=level;
+  source.connect(gain).connect(this.emitters[emitter]||this.master);
+  source.onended=()=>{source.disconnect();gain.disconnect();};
+  source.start(this.ctx.currentTime+delay);
+ }
+ update(phase,elapsed,activity){
+  if(!this.ctx||!this.enabled||this.ctx.state!=='running')return;
+  const t=this.ctx.currentTime;
+  if(phase!==this.phase){
+   this.phase=phase;
+   this.nextGrain=t+.45;
+   const levels={silent:0,menu:.055,encounter:.15,obsidian:.18,fungi:.23,end:0};
+   this.bed.gain.setTargetAtTime(levels[phase]||0,t,phase==='end'?1.65:.6);
+   if(phase==='encounter')this.play(this.tone,.15,.62,4);
+   if(phase==='obsidian')this.play(this.strike,.37,1,0);
+   if(phase==='fungi'){
+    this.play(this.strike,.22,.64,0);
+    [1,1.19,1.5,1.78].forEach((rate,i)=>this.play(this.tone,.19,rate,i+1,.25+i*.32));
+   }
+   if(phase==='end'){
+    this.play(this.tone,.15,.74,6);
+    this.play(this.tone,.09,.55,3,.62);
+   }
+  }
+  if(t<this.nextGrain||(phase!=='encounter'&&phase!=='fungi'))return;
+  const note=[.67,.89,1,1.19,1.34,1.5,1.78][Math.floor(Math.random()*7)];
+  const emitter=1+Math.floor(Math.random()*7);
+  this.play(this.tone,phase==='fungi'?.09+.11*activity:.085,note,emitter);
+  this.nextGrain=t+(phase==='fungi'?1.25-.78*activity:2.64)+Math.random()*.78;
+ }
+ stop(){
+  this.phase='silent';
+  if(this.bed)this.bed.gain.setTargetAtTime(0,this.ctx.currentTime,.25);
+  this.volume(0);
+ }
+}
+
+const soundtrack=new CosmoSound();
+let lastAudioPose=-Infinity;
+try{soundtrack.enabled=sessionStorage.getItem('autoXR.sound')!=='false'}catch{}
+$('sound').checked=soundtrack.enabled;
+function setSound(enabled){
+ soundtrack.setEnabled(enabled);
+ $('sound').checked=enabled;
+ $('previewSound').setAttribute('aria-pressed',String(enabled));
+ try{sessionStorage.setItem('autoXR.sound',String(enabled))}catch{}
+}
+$('previewSound').setAttribute('aria-pressed',String(soundtrack.enabled));
+$('sound').addEventListener('change',()=>{if(!$('sound').checked)soundtrack.setEnabled(false);else soundtrack.enabled=true;try{sessionStorage.setItem('autoXR.sound',String(soundtrack.enabled))}catch{};$('previewSound').setAttribute('aria-pressed',String(soundtrack.enabled));});
+$('previewSound').addEventListener('click',()=>setSound(!soundtrack.enabled));
 const typefaceReady = Promise.allSettled([
  document.fonts.load('116px "Instrument Serif"'),
  document.fonts.load('600 65px "DM Sans"')
@@ -407,6 +575,7 @@ obsidian.position.copy(nodes[0]).add(new THREE.Vector3(0,.43,0));
 obsidian.scale.set(.79,1.38,.91);
 obsidian.userData.action='advance';
 forest.add(obsidian);
+soundtrack.anchor(forest,obsidian);
 const fissure=new THREE.Line(new THREE.BufferGeometry().setFromPoints([
  new THREE.Vector3(-.094,-.144,.178),new THREE.Vector3(-.044,-.054,.219),
  new THREE.Vector3(.031,.014,.230),new THREE.Vector3(.061,.114,.195)
@@ -646,9 +815,11 @@ let previewPhase='menu',previewElapsed=0,previewYaw=0,previewPitch=-.14;
 const previewControls=$('previewControls');
 $('previewBtn').disabled=false;
 $('previewBtn').addEventListener('click',()=>{
+ soundtrack.wake();
  previewPhase='encounter';previewElapsed=5;landing.hidden=true;previewControls.hidden=false;
 });
 $('closePreview').addEventListener('click',()=>{
+ soundtrack.stop();
  previewPhase='menu';previewElapsed=0;landing.hidden=false;previewControls.hidden=true;
 });
 previewControls.addEventListener('click',event=>{
@@ -743,6 +914,7 @@ function rebuildMenu(){
   addButton('language',lang.value==='es'?'ES · EN':'EN · ES',-.46,-.42,.28,.13);
   addButton('subtitles',p.subsVR+(subs.checked?'ON':'OFF'),0,-.42,.56,.13);
   addButton('exit',p.exit,.45,-.42,.30,.13);
+  addButton('sound',(lang.value==='es'?'Sonido ':'Sound ')+(soundtrack.enabled?'ON':'OFF'),0,-.62,.49,.13);
  }else{
   if(mode==='end')addLine(lang.value==='es'?'El mundo continúa':'The world continues',0,.20,1.10,.15,108,'#F0E0D2');
   if(mode==='obsidian')addButton('advance',lang.value==='es'?'Activar pulso  →':'Activate pulse  →',0,-.59,.92,.16);
@@ -763,6 +935,7 @@ function selectAction(action){
  if(action==='back'){mode='menu';rebuildMenu()}
  if(action==='language'){lang.value=lang.value==='es'?'en':'es';refreshDOM()}
  if(action==='subtitles'){subs.checked=!subs.checked;refreshDOM()}
+ if(action==='sound'){setSound(!soundtrack.enabled);rebuildMenu();}
  if(action==='exit')session?.end().catch(console.warn);
 }
 const subtitleCanvas=document.createElement('canvas');
@@ -839,6 +1012,7 @@ renderer.xr.addEventListener('sessionstart',()=>{
  mode='menu';menuReady=true;menuPlaced=false;pinchHeld=false;
 });
 renderer.xr.addEventListener('sessionend',()=>{
+ soundtrack.stop();
  forest.position.set(0,0,0);forest.rotation.set(0,0,0);
  subtitlePanel.visible=false;
  session=null;menuReady=false;menuPlaced=false;pinchHeld=false;landing.hidden=false;document.body.classList.remove('invr');enter.disabled=false;mode='menu';
@@ -857,7 +1031,7 @@ renderer.setAnimationLoop((now,frame)=>{
    encounterMeasured=true;
    const ordered=frameIntervals.slice().sort((a,b)=>a-b);
    if(ordered.length)console.info('[Cosmo Fungi] Entrega de cuadros XR', {
-    revision:'autopoesis-bosque-r18.4', samples:ordered.length,
+    revision:'autopoesis-bosque-r18.5', samples:ordered.length,
     medianMs:ordered[Math.floor(ordered.length*.5)],
     p95Ms:ordered[Math.floor(ordered.length*.95)]
    });
@@ -876,7 +1050,7 @@ renderer.setAnimationLoop((now,frame)=>{
  if(!isVR)focusDot.visible=false;
  if(isVR){
   const reference=renderer.xr.getReferenceSpace(),sources=session?.inputSources||[];
-  const viewer=frame&&reference&&(mode==='encounter'||!menuPlaced)?frame.getViewerPose(reference):null;
+  const viewer=frame&&reference?frame.getViewerPose(reference):null;
   if(!menuPlaced && viewer){
     positionWorld(viewer);
     menuPlaced=true;
@@ -927,13 +1101,19 @@ renderer.setAnimationLoop((now,frame)=>{
   }
   pinchHeld=anyPinching;
   updateSubtitles(viewer,encounterTime);
+  if(viewer&&now-lastAudioPose>45){soundtrack.hear(viewer,camera);lastAudioPose=now;}
  }
- if(!isVR)camera.rotation.set(previewPitch,previewYaw,0);
+ if(!isVR){
+  camera.rotation.set(previewPitch,previewYaw,0);
+  if(previewPhase!=='menu'&&now-lastAudioPose>45){soundtrack.hear(null,camera);lastAudioPose=now;}
+ }
+ if(isVR&&menuPlaced||!isVR&&previewPhase!=='menu')soundtrack.update(isVR?mode:previewPhase,isVR?storyTime:previewElapsed,organismActivity.value);
  renderer.render(scene,camera);
 });
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 enter.addEventListener('click',async()=>{
  if(!navigator.xr)return;
+ soundtrack.wake();
  enter.disabled=true;setStatus(t().loading);
  try{
   // The browser gesture must originate the session request; this is the exact
@@ -945,6 +1125,7 @@ enter.addEventListener('click',async()=>{
   await renderer.xr.setSession(newSession);
  }catch(error){
   if(session){try{await session.end()}catch{}}session=null;enter.disabled=false;
+  soundtrack.stop();
   setStatus('WebXR: '+error.name+' — '+error.message);
  }
 });
