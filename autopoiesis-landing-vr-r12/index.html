@@ -1,0 +1,1121 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0D1114">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600&amp;family=Instrument+Serif&amp;display=swap">
+<title>Autopoesis — Cosmo Fungi</title>
+<style>
+:root{color-scheme:dark;--bg:#0D1114;--pearl:#D8D5CF;--sage:#7E9A7A;--mauve:#A58FA8;--amber:#D7A25C}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--pearl);font:16px/1.5 system-ui,Arial,sans-serif}
+canvas.webgl{display:block;position:fixed;inset:0;z-index:0}
+#landing{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:clamp(20px,5vw,60px);background:radial-gradient(ellipse at 62% 35%,#33313a 0%,#1a2220 37%,#0D1114 82%)}
+#landing[hidden]{display:none}
+.layout{width:min(940px,100%);position:relative}
+.eyebrow{letter-spacing:.23em;font-weight:650;font-size:12px;color:#C7B8D9}
+h1{font-size:clamp(48px,10vw,114px);font-weight:650;letter-spacing:-.055em;line-height:1.02;margin:16px 0 14px}
+.lede{font-size:clamp(18px,2.5vw,27px);max-width:620px;color:#E9E3DD;margin:0 0 32px}
+.actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+button,.link{font:inherit;cursor:pointer;border-radius:12px;padding:13px 21px;border:1px solid #a7a8a099;background:transparent;color:#f3eee7;touch-action:manipulation}
+button.primary{background:#D8D5CF;color:#0D1114;border-color:#D8D5CF;font-weight:700}
+button:disabled{opacity:.55;cursor:not-allowed}
+button:focus-visible,a:focus-visible{outline:3px solid #D7A25C;outline-offset:3px}
+.options{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:27px 0 17px;color:#D8D5CF}
+.options label{display:flex;gap:9px;align-items:center}
+.options select{font:inherit;border-radius:8px;padding:8px;background:#1d2324;color:#e9e3dd;border:1px solid #858a89}
+.options input{width:18px;height:18px;accent-color:#7E9A7A}
+#status{font-size:13px;color:#e9cfaa;min-height:22px;margin:11px 0}
+.foot{font-size:12px;color:#abb3ae;letter-spacing:.05em;margin-top:21px}
+a{color:#d2d9d7}
+#about{margin-top:18px;padding:17px 20px;max-width:670px;background:#151d1cee;border:1px solid #67726766;border-radius:12px;color:#d1d7d1}
+#about[hidden]{display:none}
+#exitVR{display:none;position:fixed;bottom:10px;left:10px;z-index:20;font-size:12px;padding:8px 12px;background:#20272a;color:#f2efec}
+body.invr #exitVR{display:none}
+@media(max-height:600px){.layout{max-height:94vh;overflow-y:auto}h1{font-size:clamp(36px,8vh,65px);margin:9px 0}.lede{margin-bottom:15px}}
+
+/* The cover and the vestibule share palette and type. */
+#landing{
+ justify-content:flex-start;
+ align-items:flex-end;
+ overflow:auto;
+ padding:clamp(26px,6.5vw,110px);
+ background:
+  linear-gradient(90deg,rgba(13,17,20,.97) 0%,rgba(13,17,20,.81) 36%,rgba(13,17,20,.18) 78%),
+  linear-gradient(0deg,rgba(13,17,20,.96),transparent 58%),
+  radial-gradient(ellipse at 73% 30%,rgba(101,77,107,.20),transparent 58%);
+}
+.layout{width:min(100%,730px);max-height:none;overflow:visible}
+.eyebrow{font-family:"DM Sans",system-ui,sans-serif;color:#EBD1BF}
+h1{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:clamp(76px,13vw,174px);letter-spacing:-.042em;line-height:.82;margin:22px 0 24px;color:#F0E0D2}
+.lede{font-family:"DM Sans",system-ui,sans-serif;font-size:clamp(16px,2.1vw,23px);max-width:32ch;margin-bottom:23px}
+.actions button,.actions a{font-family:"DM Sans",system-ui,sans-serif;font-size:12px;letter-spacing:.07em}
+.actions button:not(.primary),.actions a{border:0;text-decoration:none}
+.actions .primary{border-radius:100px;background:#E7D5C6;border-color:#E7D5C6;color:#1B1C1A}
+.actions button:not(:disabled):hover,.actions a:hover{filter:brightness(1.18)}
+@media(max-width:660px){
+ #landing{
+  align-items:safe end;
+  background:
+   linear-gradient(0deg,#0D1114 4%,rgba(13,17,20,.92) 36%,rgba(13,17,20,.24) 100%),
+   radial-gradient(ellipse at 72% 20%,rgba(101,77,107,.25),transparent 70%);
+ }
+ h1{font-size:clamp(63px,16vw,100px)}
+}
+@media(max-height:650px){
+ #landing{align-items:safe center;padding-block:24px}
+ h1{font-size:clamp(62px,11vw,112px)}
+}
+.subtitle{display:block;margin-top:.55em;font-family:"DM Sans",system-ui,sans-serif;font-size:clamp(15px,2vw,23px);font-weight:500;line-height:1.25;letter-spacing:.22em;text-transform:uppercase;color:#EBD1BF}
+#landing{background:linear-gradient(90deg,rgba(13,17,20,.95),rgba(13,17,20,.66) 40%,transparent 80%),linear-gradient(0deg,#0D1114,transparent 72%)}
+@media(max-width:660px){#landing{background:linear-gradient(0deg,#0D1114 10%,rgba(13,17,20,.92) 45%,transparent 100%)}}
+</style>
+<script type="importmap">{"imports":{
+"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
+"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"
+}}</script>
+</head>
+<body>
+<main id="landing">
+ <div class="layout">
+  <div class="eyebrow">OKTOPUS ART STUDIO</div>
+  <h1>Autopoesis<span class="subtitle">Cosmo Fungi</span></h1>
+  <p class="lede" id="tagline">Un universo que existe antes de nuestra mirada.</p>
+  <div class="options">
+   <label><span id="langLabel">Idioma</span>
+    <select id="lang"><option value="es">Español</option><option value="en">English</option></select>
+   </label>
+   <label><input id="subs" type="checkbox" checked><span id="subsLabel">Subtítulos</span></label>
+  </div>
+  <div class="actions">
+   <button id="enter" class="primary" disabled>ENTRAR A LA EXPERIENCIA</button>
+   <button id="aboutBtn">SOBRE LA OBRA</button>
+   <a id="lab" href="../autopoiesis-menu/">LABORATORIO VR</a>
+  </div>
+  <p id="status" role="status">Comprobando compatibilidad WebXR…</p>
+  <div id="about" hidden>Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. El visitante no crea este universo: entra en relación con él.</div>
+  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">landing-umbral-25d-r12</span></p>
+ </div>
+</main>
+<button id="exitVR">SALIR DE VR</button>
+<script type="module">
+const $=id=>document.getElementById(id);
+const enter=$('enter'),landing=$('landing'),status=$('status'),lang=$('lang'),subs=$('subs'),exitVR=$('exitVR');
+const copy={
+ es:{tagline:'Un universo que existe antes de nuestra mirada.',enter:'ENTRAR A LA EXPERIENCIA',about:'SOBRE LA OBRA',lab:'LABORATORIO VR',language:'Idioma',subtitles:'Subtítulos',ready:'Listo para Meta Quest 3. Entra para ver el vestíbulo VR.',unsupported:'Este navegador no permite VR inmersiva. Prueba en Meta Quest Browser.',loading:'Preparando experiencia inmersiva…',aboutText:'Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. El visitante no crea este universo: entra en relación con él.',menuTitle:'COSMO FUNGI',menuSubtitle:'Un universo que existe antes de nuestra mirada.',explore:'EXPLORAR EL ENCUENTRO',languageVR:'IDIOMA: ',subsVR:'SUBTÍTULOS: ',exit:'SALIR DE VR',hint:'Acerca la mano al elemento · Selecciona con pinza o controlador',encounter:'Este mundo ya estaba aquí.',encounter2:'Su existencia no depende de nuestra mirada.',back:'VOLVER AL MENÚ'},
+ en:{tagline:'A universe that exists before our gaze.',enter:'ENTER THE EXPERIENCE',about:'ABOUT THE WORK',lab:'VR LAB',language:'Language',subtitles:'Subtitles',ready:'Ready for Meta Quest 3. Enter the VR vestibule.',unsupported:'Immersive VR is not available here. Open in Meta Quest Browser.',loading:'Preparing immersive experience…',aboutText:'An immersive experience of speculative nature, inspired by the autopoiesis of Humberto Maturana and Francisco Varela. The visitor does not create this universe: they enter into relationship with it.',menuTitle:'COSMO FUNGI',menuSubtitle:'A universe that exists before our gaze.',explore:'EXPLORE THE ENCOUNTER',languageVR:'LANGUAGE: ',subsVR:'SUBTITLES: ',exit:'EXIT VR',hint:'Approach the object with your hand · Select with a pinch or controller',encounter:'This world was already here.',encounter2:'Its existence does not depend on our gaze.',back:'BACK TO MENU'}
+};
+try{lang.value=sessionStorage.getItem('autoXR.language')||'es';subs.checked=sessionStorage.getItem('autoXR.subtitles')!=='false'}catch{}
+let mode='menu',session=null,vrReady=false,menuReady=false,menuRoot,menuButtons=[],sculpture,sculptureGroup,renderer,camera,scene,backButton,caption,handFactory;
+const encounterDuration=15;
+const useBaselineNacre=new URLSearchParams(location.search).get('nacre')==='baseline';
+let sceneReveal=0;
+const frameIntervals=[];
+let encounterMeasured=false;
+let lastSelection=0,wasNear=false,impulse=0,proximity=0,touched=0,activeHands=0,encounterStart=0,menuPlaced=false,pinchHeld=false;
+const clockSource={elapsed:0,prior:0};
+const setStatus=(message)=>{status.textContent=message;console.info('[Cosmo Fungi]',message)};
+function t(){return copy[lang.value]}
+function savePrefs(){try{sessionStorage.setItem('autoXR.language',lang.value);sessionStorage.setItem('autoXR.subtitles',String(subs.checked))}catch{}}
+function refreshDOM(){
+ $('tagline').textContent=t().tagline;enter.textContent=t().enter;$('aboutBtn').textContent=t().about;
+ $('lab').textContent=t().lab;$('langLabel').textContent=t().language;$('subsLabel').textContent=t().subtitles;
+ $('about').textContent=t().aboutText;exitVR.textContent=t().exit;
+ savePrefs();if(menuReady)rebuildMenu();
+}
+$('aboutBtn').addEventListener('click',()=>{$('about').hidden=!$('about').hidden});
+lang.addEventListener('change',refreshDOM);subs.addEventListener('change',refreshDOM);
+refreshDOM();
+const THREE=await import('three');
+const typefaceReady = Promise.allSettled([
+ document.fonts.load('116px "Instrument Serif"'),
+ document.fonts.load('600 65px "DM Sans"')
+]);
+typefaceReady.then(() => { if (menuReady) rebuildMenu(); });
+const {XRHandModelFactory}=await import('three/addons/webxr/XRHandModelFactory.js');
+const [{Line2},{LineGeometry},{LineMaterial}]=await Promise.all([
+ import('three/addons/lines/Line2.js'),
+ import('three/addons/lines/LineGeometry.js'),
+ import('three/addons/lines/LineMaterial.js')
+]);
+scene=new THREE.Scene();scene.background=new THREE.Color('#0D1114');
+
+// Static reflection cards give the minerals a readable specular edge in stereo.
+const reflectionCanvas = document.createElement('canvas');
+reflectionCanvas.width=256;
+reflectionCanvas.height=128;
+const reflection = reflectionCanvas.getContext('2d');
+reflection.fillStyle='#252A2A';
+reflection.fillRect(0,0,256,128);
+for (const [x,y,r,color] of [[61,34,47,'#E2DADC'],[176,43,39,'#C9B6D7'],[215,74,32,'#D5AA83']]) {
+ const gradient=reflection.createRadialGradient(x,y,0,x,y,r);
+ gradient.addColorStop(0,color);
+ gradient.addColorStop(1,'#252A2A00');
+ reflection.fillStyle=gradient;
+ reflection.fillRect(x-r,y-r,r*2,r*2);
+}
+const mineralEnvironment = new THREE.CanvasTexture(reflectionCanvas);
+mineralEnvironment.mapping=THREE.EquirectangularReflectionMapping;
+mineralEnvironment.colorSpace=THREE.SRGBColorSpace;
+camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.02,110);camera.position.set(0,1.6,0);
+renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.xr.enabled=true;renderer.xr.setFramebufferScaleFactor(.82);renderer.setPixelRatio(Math.min(devicePixelRatio,1));renderer.setSize(innerWidth,innerHeight);
+renderer.domElement.className='webgl';document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xD8D5CF,0x333b34,1.6));
+const keyLight=new THREE.PointLight(0xC7B8D9,20,8);
+const fillLight=new THREE.PointLight(0xD7A25C,12,8);
+// A 3D inverted skydome, not a flat background image. Slow directional gradients,
+// restrained ambient veils; no stars, planets or artificial horizon.
+const skyMat=new THREE.ShaderMaterial({
+ side:THREE.BackSide,depthWrite:false,
+ uniforms:{uTime:{value:0}},
+ vertexShader:'varying vec3 vDir; void main(){vDir=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+ fragmentShader:`
+ precision mediump float;
+ varying vec3 vDir;uniform float uTime;
+ float hash(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,38.719)))*43758.5453);}
+ float noise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
+ return mix(mix(mix(hash(i),hash(i+vec3(1.,0.,0.)),f.x),mix(hash(i+vec3(0.,1.,0.)),hash(i+vec3(1.,1.,0.)),f.x),f.y),mix(mix(hash(i+vec3(0.,0.,1.)),hash(i+vec3(1.,0.,1.)),f.x),mix(hash(i+vec3(0.,1.,1.)),hash(i+vec3(1.,1.,1.)),f.x),f.y),f.z);}
+ void main(){
+ vec3 d=normalize(vDir);
+ float n=noise(d*4.0+vec3(uTime*.005,0.,0.));
+ float n2=noise(d*9.0+vec3(0.,uTime*.004,0.));
+ vec3 col=vec3(.034,.049,.054);
+ col=mix(col,vec3(.19,.21,.18),smoothstep(.54,.82,n)*.42);
+ col=mix(col,vec3(.24,.19,.24),smoothstep(.56,.83,n2)*.38);
+ col+=vec3(.11,.085,.075)*pow(max(0.,1.-abs(d.y+.20)),3.)*(n*.4);
+ float veil=smoothstep(.40,.82,noise(d*2.15+vec3(2.0,1.0,0.0)));
+ col+=vec3(.048,.063,.052)*veil;
+ gl_FragColor=vec4(col,1.);
+ }`
+});
+const sky=new THREE.Mesh(new THREE.SphereGeometry(65,48,24),skyMat);sky.frustumCulled=false;scene.add(sky);
+function organicGeometry(radius, phase, elongated) {
+ const geometry = new THREE.IcosahedronGeometry(radius, 5);
+ const positions = geometry.getAttribute('position');
+ const point = new THREE.Vector3();
+ for (let i = 0; i < positions.count; i++) {
+  point.fromBufferAttribute(positions, i).normalize();
+  const folds = Math.sin(5 * point.x + 4 * point.z + phase)
+    * Math.cos(6 * point.y - 3 * point.z);
+  const ridges = Math.sin(16 * point.y + 4 * Math.sin(5 * point.x + phase));
+  const scale = radius * (1 + .17 * folds + .045 * ridges);
+  positions.setXYZ(i, point.x * scale, point.y * scale * elongated, point.z * scale);
+ }
+ geometry.computeVertexNormals();
+ return geometry;
+}
+const encounterWorld = new THREE.Group();
+scene.add(encounterWorld);
+
+// A closed wall profile leaves a real opening and a shaded interior at each end.
+function mineralShell({ profile, outer, inner, lobes, twist, folds, facets = 0 }) {
+ const curve = new THREE.SplineCurve(profile.map(([radius, height]) => new THREE.Vector2(radius, height)));
+ const geometry = new THREE.LatheGeometry(curve.getPoints(38), facets || 64);
+ const positions = geometry.getAttribute('position');
+ const colors = [];
+ const outerColor = new THREE.Color(outer);
+ const innerColor = new THREE.Color(inner);
+ const tint = new THREE.Color();
+ const point = new THREE.Vector3();
+ for (let i = 0; i < positions.count; i++) {
+  point.fromBufferAttribute(positions, i);
+  const angle = Math.atan2(point.x, point.z);
+  const ridge = Math.sin(lobes * angle + point.y * twist);
+  const ripple = Math.sin(point.y * folds + 2 * Math.cos(angle * 3));
+  const radial = 1 + ridge * .20 + ripple * .065;
+  const stratum = Math.sin(point.y * (folds * .56) + angle * lobes);
+  const depth = THREE.MathUtils.clamp(.47 + ridge * .25 + ripple * .19 + stratum * .12, 0, 1);
+  positions.setXYZ(i, point.x * radial, point.y + ridge * .09, point.z * radial);
+  tint.copy(innerColor).lerp(outerColor, depth).multiplyScalar(.76 + .24 * depth);
+  colors.push(tint.r, tint.g, tint.b);
+ }
+ geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+ geometry.computeVertexNormals();
+ return geometry;
+}
+
+function createNacreSculpture(material) {
+ const group = new THREE.Group();
+ const positions = [], colors = [], indices = [];
+ const rings = 46, spans = 20;
+ const dark = new THREE.Color('#63566e');
+ const pearl = new THREE.Color('#e3d4bf');
+ const edge = new THREE.Color('#c7b8d9');
+ const color = new THREE.Color();
+ for (let layer=0;layer<7;layer++) {
+  const offset=positions.length/3;
+  const phase=layer*.52;
+  for(let i=0;i<=rings;i++) {
+   const u=i/rings;
+   const sweep=-1.25+u*3.8+phase*.45;
+   const wave=Math.sin(Math.PI*u);
+   for(let j=0;j<=spans;j++) {
+    const v=j/spans;
+    const rib=Math.sin(u*35+v*7+layer*.7);
+    const radius=(.21+(.55+layer*.030)*v)*(.64+.36*wave);
+    positions.push(
+     Math.cos(sweep)*radius+.17*u-layer*.041,
+     (u-.47)*1.48+.11*Math.sin(sweep*1.8)+.18*v*v+.022*rib,
+     Math.sin(sweep)*radius*.68+layer*.057+.13*v*v
+    );
+    color.copy(dark).lerp(pearl,.34+.38*v+.13*rib);
+    color.lerp(edge,v**9*.60);
+    colors.push(color.r,color.g,color.b);
+    if(i===rings||j===spans)continue;
+    const a=offset+i*(spans+1)+j;
+    const b=a+spans+1;
+    indices.push(a,b,a+1,b,b+1,a+1);
+   }
+  }
+ }
+ const geometry=new THREE.BufferGeometry();
+ geometry.setIndex(indices);
+ geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+ geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+ geometry.computeVertexNormals();
+ const sculpture=new THREE.Mesh(geometry,material);
+ sculpture.rotation.set(.10,-.60,-.13);
+ group.add(sculpture);
+ return group;
+}
+
+const membraneField = new THREE.Group();
+encounterWorld.add(membraneField);
+
+// The perforations remain open in stereo. Thin tracts join the larger lobes.
+const membraneOpenings = [
+ [-.56,.12,.24,.45],[-.03,-.23,.27,.39],[.53,.21,.30,.42],
+ [.81,-.34,.15,.21],[-.81,-.39,.16,.19],[.28,.55,.13,.21]
+];
+function buildMembrane(phase){
+ const rows=60,columns=94;
+ const points=[],texcoords=[],bridges=[],indices=[];
+ 
+ for(let row=0;row<=rows;row++){
+  const v=row/rows*2-1;
+  for(let column=0;column<=columns;column++){
+   const u=column/columns*2-1;
+   const edge=.66+.20*Math.sin(u*6+phase)+.10*Math.cos(u*13-phase);
+   let field=edge-Math.abs(v);
+   for(const [cx,cy,rx,ry] of membraneOpenings){
+    const x=(u-cx-.04*Math.sin(phase+cy*8))/rx;
+    const y=(v-cy-.10*Math.sin(phase+cx*6))/ry;
+    const contour=Math.hypot(x,y)-1-.13*Math.sin(Math.atan2(y,x)*5+phase);
+    field=Math.min(field,contour*.51);
+   }
+   const fold=Math.sin(u*4+phase+v*2.1);
+   const ribs=.065*Math.sin(u*15.0-v*8.0+phase)*Math.cos(v*3.1);
+   const lift=.56*fold+.38*Math.cos(v*4.2-u*2+phase)+ribs;
+   points.push(u*2.80,v*1.13+.48*Math.sin(u*4+phase)+.17*u*v,lift+.41*u*v);
+   texcoords.push((u+1)/2,(v+1)/2);
+   bridges.push(field);
+   if(row===0||column===0)continue;
+   const d=row*(columns+1)+column,c=d-1,b=d-columns-1,a=b-1;
+   if(Math.max(bridges[a],bridges[c],bridges[b])>-.025)indices.push(a,c,b);
+   if(Math.max(bridges[b],bridges[c],bridges[d])>-.025)indices.push(b,c,d);
+  }
+ }
+ const geometry=new THREE.BufferGeometry();
+ geometry.setIndex(indices);
+ geometry.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
+ geometry.setAttribute('uv',new THREE.Float32BufferAttribute(texcoords,2));
+ geometry.setAttribute('edgeDepth',new THREE.Float32BufferAttribute(bridges,1));
+ geometry.computeVertexNormals();
+ return geometry;
+}
+
+// Bake irregular cellular structure once and sample it with mipmaps in VR.
+function createMembraneTexture(){
+ const size=256, cells=19;
+ const data=new Uint8Array(size*size*4);
+ const sites=[];
+ let randomState=38471;
+ function random(){
+  randomState=(Math.imul(randomState,1664525)+1013904223)>>>0;
+  return randomState/4294967296;
+ }
+ for(let y=-2;y<=cells+2;y++){
+  const row=[];
+  for(let x=-2;x<=cells+2;x++){
+   row.push([x+.12+.76*random(),y+.12+.76*random(),random()]);
+  }
+  sites.push(row);
+ }
+ const encode=value=>Math.round(255*THREE.MathUtils.clamp(value,0,1));
+ for(let y=0;y<size;y++){
+  for(let x=0;x<size;x++){
+   const u=x/(size-1),v=y/(size-1);
+   const px=u*cells+.72*Math.sin(v*13+u*6);
+   const py=v*cells+.64*Math.sin(u*14-v*8);
+   const cx=Math.floor(px),cy=Math.floor(py);
+   let first=Infinity,second=Infinity,grain=0;
+   for(let j=-1;j<=1;j++){
+    for(let i=-1;i<=1;i++){
+     const [sx,sy,seed]=sites[cy+j+2][cx+i+2];
+     const distance=(sx-px)**2+(sy-py)**2;
+     if(distance<first){
+      second=first;first=distance;grain=seed;
+     }else if(distance<second){
+      second=distance;
+     }
+    }
+   }
+   const border=Math.sqrt(second)-Math.sqrt(first);
+   const fiber=Math.exp(-border*(15+grain*12));
+   const haze=Math.exp(-border*4.5);
+   const nodule=grain>.72?Math.exp(-first*12)*(grain-.72)/.28:0;
+   const index=(y*size+x)*4;
+   data[index]=encode(fiber);
+   data[index+1]=encode(haze);
+   data[index+2]=encode(nodule);
+   data[index+3]=255;
+  }
+ }
+ const texture=new THREE.DataTexture(data,size,size);
+ texture.magFilter=THREE.LinearFilter;
+ texture.minFilter=THREE.LinearMipmapLinearFilter;
+ texture.generateMipmaps=true;
+ texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+ texture.needsUpdate=true;
+ return texture;
+}
+
+const membraneTexture=createMembraneTexture();
+const currentTime={value:0};
+// Angles are relative to the arrival direction. The composition stays in world space.
+const sectors=[-.34,-1.70,1.77,3.10].map(angle=>{
+ const group=new THREE.Group();
+ group.rotation.y=angle;
+ membraneField.add(group);
+ return group;
+});
+const ribbons = [
+ [-.86,-.05,-4.5,.35,0xD9A79A,1],
+ [.15,-.45,-3.7,2.4,0xC7B8D9,2],
+ [-.02,.62,-4.2,4.1,0x7E9A7A,3],
+ [.43,-.74,-4.6,5.4,0xE3B68B,0]
+];
+for(const [x,y,z,phase,color,sector] of ribbons){
+ const positions=[],coords=[],indices=[];
+ const segments=76;
+ for(let i=0;i<=segments;i++){
+  const u=i/segments;
+  const taper=Math.sin(Math.PI*u);
+  const arc=u*6.0+phase;
+  const width=(.011+.063*taper)*(.47+.53*Math.sin(arc*1.65)**2);
+  for(const side of [-1,1]){
+   positions.push((u-.5)*(sector===0?3.0:4.6),
+    Math.sin(arc)*.59+Math.sin(arc*2.1)*.16+side*width*Math.cos(arc*.8),
+    Math.cos(arc)*.62+side*width*Math.sin(arc*.8));
+   coords.push(u,side*.5+.5);
+  }
+  if(i){
+   const a=2*i-2;
+   indices.push(a,a+1,a+2,a+1,a+3,a+2);
+  }
+ }
+ const geometry=new THREE.BufferGeometry();
+ geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+ geometry.setAttribute('uv',new THREE.Float32BufferAttribute(coords,2));
+ geometry.setIndex(indices);
+ const material=new THREE.ShaderMaterial({
+  uniforms:{time:currentTime,phase:{value:phase},tint:{value:new THREE.Color(color)}},
+  side:THREE.DoubleSide,transparent:true,depthWrite:false,
+  vertexShader:`
+   uniform float time,phase;
+   varying vec2 pathUV;
+   void main(){
+    pathUV=uv;
+    vec3 p=position;
+    p.y+=.055*sin(uv.x*9.0+phase-time*.49);
+    p.z+=.073*cos(uv.x*6.0+phase+time*.31);
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);
+   }
+  `,
+  fragmentShader:`
+   uniform float time,phase;
+   uniform vec3 tint;
+   varying vec2 pathUV;
+   void main(){
+    float across=abs(pathUV.y*2.0-1.0);
+    float tip=smoothstep(0.0,.14,pathUV.x)*(1.0-smoothstep(.83,1.0,pathUV.x));
+    float edge=smoothstep(.61,.98,across);
+    float fade=1.0-smoothstep(.98,1.0,across);
+    float flow=.55+.45*sin(pathUV.x*15.0-phase-time*.62);
+    vec3 glazed=mix(tint,vec3(.81,.68,.56),edge*.41);
+    gl_FragColor=vec4(glazed*(.60+.30*flow),tip*fade*(.052+.17*edge)*(.46+.54*flow));
+    #include <colorspace_fragment>
+   }
+  `
+ });
+ const ribbon=new THREE.Mesh(geometry,material);
+ ribbon.position.set(x,y,z);
+ sectors[sector].add(ribbon);
+}
+
+// World-space widths keep these few connecting threads consistent between eyes.
+for(const [sector,tint,phase] of [[1,0xD9A79A,.4],[2,0xA58FA8,1.7],[3,0xBAC1A4,3.0]]){
+ const points=[];
+ for(let i=0;i<=64;i++){
+  const u=i/64;
+  points.push((u-.5)*4.1,
+   .30+.34*Math.sin(u*6.1+phase)+.11*Math.sin(u*15+phase),
+   -3.6+.5*Math.cos(u*5.9+phase)-.44*u);
+ }
+ const geometry=new LineGeometry();
+ geometry.setPositions(points);
+ const material=new LineMaterial({
+  color:tint, linewidth:.004, worldUnits:true,
+  transparent:true, opacity:.30, depthWrite:false
+ });
+ sectors[sector].add(new Line2(geometry,material));
+}
+
+const motes=new Float32Array(320*3), moteSeeds=new Float32Array(320);
+let moteState=8039;
+function moteRandom(){
+ moteState=(Math.imul(moteState,1664525)+1013904223)>>>0;
+ return moteState/4294967296;
+}
+for(let i=0;i<moteSeeds.length;i++){
+ const radius=2.5+moteRandom()*4.0;
+ const angle=.39+moteRandom()*(Math.PI*2-.78);
+ motes[i*3]=Math.sin(angle)*radius;
+ motes[i*3+1]=(moteRandom()-.5)*3.9;
+ motes[i*3+2]=-Math.cos(angle)*radius;
+ moteSeeds[i]=moteRandom();
+}
+const moteGeometry=new THREE.BufferGeometry();
+moteGeometry.setAttribute('position',new THREE.BufferAttribute(motes,3));
+moteGeometry.setAttribute('seed',new THREE.BufferAttribute(moteSeeds,1));
+const moteMaterial=new THREE.ShaderMaterial({
+ uniforms:{time:currentTime},
+ transparent:true,depthWrite:false,
+ vertexShader:`
+  uniform float time;
+  attribute float seed;
+  varying float brightness,kind;
+  void main(){
+   vec3 p=position;
+   p.x+=sin(time*.18+seed*39.0+position.y)*.19;
+   p.y+=sin(time*.24+seed*53.0+position.x)*.15;
+   p.z+=cos(time*.13+seed*31.0)*.14;
+   vec4 view=modelViewMatrix*vec4(p,1.0);
+   float depth=max(1.0,-view.z);
+   gl_PointSize=clamp((4.2+seed*6.6)/depth,1.0,4.5);
+   brightness=(.72+.28*sin(seed*77.0+time*.46))*clamp(1.25/depth,.12,.58);
+   kind=seed;
+   gl_Position=projectionMatrix*view;
+  }
+ `,
+ fragmentShader:`
+  varying float brightness,kind;
+  void main(){
+   float radius=length(gl_PointCoord-.5)*2.0;
+   float core=1.0-smoothstep(.06,.9,radius);
+   vec3 color=mix(vec3(.78,.57,.39),vec3(.61,.52,.78),kind);
+   gl_FragColor=vec4(color,core*core*brightness*.73);
+   #include <colorspace_fragment>
+  }
+ `
+});
+membraneField.add(new THREE.Points(moteGeometry,moteMaterial));
+const membranes = [
+ {phase:.9, sector:0, scale:.48, position:[.66,.75,-4.72], rotation:[.26,-.50,.48], tint:0xC7B8D9},
+ {phase:.6, sector:1, scale:1.05, position:[-.36,.38,-3.83], rotation:[.18,.43,.40], tint:0xD9A79A},
+ {phase:2.4, sector:2, scale:1.10, position:[.46,-.42,-4.00], rotation:[-.25,-.57,-.47], tint:0x8FA986},
+ {phase:4.0, sector:3, scale:1.22, position:[.05,.28,-4.15], rotation:[.48,.22,.76], tint:0xC7B8D9}
+].map(({phase,sector,scale,position,rotation,tint})=>{
+ const material=new THREE.ShaderMaterial({
+  side:THREE.DoubleSide, transparent:true, depthWrite:false,
+  uniforms:{time:{value:0},reveal:{value:0},phase:{value:phase},tint:{value:new THREE.Color(tint)},web:{value:membraneTexture}},
+  vertexShader:`
+   uniform float time;
+   attribute float edgeDepth;
+   varying vec2 sheetUV;
+   varying vec3 viewNormal,viewPosition;
+   varying float edge;
+   void main(){
+    sheetUV=uv;
+    edge=edgeDepth;
+    float strain=sin(uv.x*9.0+uv.y*5.0-time*.45);
+    strain+=.35*sin(uv.y*15.0-uv.x*7.0+time*.32);
+    vec3 p=position+normal*strain*.043;
+    vec4 view=modelViewMatrix*vec4(p,1.0);
+    viewNormal=normalMatrix*normal;
+    viewPosition=view.xyz;
+    gl_Position=projectionMatrix*view;
+   }
+  `,
+  fragmentShader:`
+   uniform float time,reveal,phase;
+   uniform vec3 tint;
+   uniform sampler2D web;
+   varying vec2 sheetUV;
+   varying vec3 viewNormal,viewPosition;
+   varying float edge;
+
+   float thread(float ridge,float width){
+    float pixel=max(fwidth(ridge),.003);
+    return (1.0-smoothstep(width,width+pixel,ridge))
+      *(1.0-smoothstep(.40,.85,pixel));
+   }
+
+   void main(){
+    float edgeAA=clamp(fwidth(edge),.001,.035);
+    vec2 q=sheetUV;
+    float ridgeA=sin(q.x*12.0+q.y*17.0+phase);
+    float ridgeB=sin(q.x*29.0-q.y*13.0-phase);
+    vec2 grain=q+vec2(ridgeA*.073+ridgeB*.036,ridgeB*.102);
+    float structure=grain.y*49.0+grain.x*16.0+2.6*sin(grain.x*13.0+phase);
+    float branching=grain.x*59.0-grain.y*37.0+1.8*sin(grain.y*17.0);
+    float finer=grain.y*212.0+grain.x*77.0+2.7*sin(grain.x*41.0);
+    float strands=thread(abs(sin(structure)),.095);
+    float forks=thread(abs(sin(branching)),.065);
+    float micro=thread(abs(sin(finer)),.064);
+    vec2 webUV=.14+q*.72+vec2(ridgeB*.064,ridgeA*.042);
+    vec3 tissue=texture2D(web,webUV).rgb;
+    float tissueThick=clamp(.44*tissue.g+.68*tissue.b+.14*ridgeB,0.0,1.0);
+    float network=clamp(tissue.r*.83+strands*.23+forks*.16+micro*.14,0.0,1.0);
+    float coverage=smoothstep(-edgeAA,edgeAA,edge);
+    vec3 eye=normalize(-viewPosition);
+    vec3 n=normalize(viewNormal);
+    if(dot(n,eye)<0.0)n=-n;
+    float grainHeight=sin(structure)*.0014+sin(branching)*.0008+tissueThick*.012;
+    vec3 dpdx=dFdx(viewPosition),dpdy=dFdy(viewPosition);
+    vec3 tangent=cross(dpdy,n),bitangent=cross(n,dpdx);
+    float divisor=dot(dpdx,tangent);
+    float safeDivisor=(divisor<0.0?-1.0:1.0)*max(abs(divisor),.000001);
+    vec3 detail=(tangent*dFdx(grainHeight)+bitangent*dFdy(grainHeight))/safeDivisor;
+    n=normalize(n-detail/max(1.0,length(detail)*1.8));
+
+    float fresnel=pow(1.0-clamp(dot(n,eye),0.0,1.0),2.35);
+    float edgeLight=1.0-smoothstep(.004,.056,edge);
+    float innerLip=1.0-smoothstep(.001,.023,abs(edge-.022));
+    vec3 key=normalize(vec3(-.47,.65,.62));
+    vec3 rim=normalize(vec3(.72,-.18,.57));
+    float satin=pow(max(0.0,dot(n,normalize(key+eye))),24.0);
+    float gleam=pow(max(0.0,dot(n,normalize(rim+eye))),63.0);
+    float interference=.5+.5*cos(8.7*dot(n,eye)+ridgeA*1.52+phase);
+    vec3 film=mix(vec3(.65,.40,.78),vec3(.87,.90,.72),interference);
+    float junction=clamp(tissue.b*.85+tissue.r*forks*.40,0.0,1.0);
+    float tide=.5+.5*sin(q.x*11.0+q.y*7.8-time*.62+phase);
+    float depth=clamp(1.31+viewPosition.z*.11,.32,.94);
+    vec3 body=mix(tint,vec3(.88,.81,.70),tissueThick*.45)*(.16+.37*tissueThick+.28*fresnel);
+    vec3 reflected=film*(.37*fresnel+.36*satin+.65*gleam)*(.65+.35*tissue.g);
+    vec3 filaments=mix(tint,vec3(.94,.57,.30),.45)*(.28*network+.63*junction*tide);
+    vec3 rimColor=mix(film,vec3(.90,.76,.61),.52)*(.32*edgeLight+.17*innerLip);
+    vec3 color=(body+reflected+filaments+rimColor)*depth;
+    float opacity=coverage*depth*mix(.52,1.0,reveal)*
+      clamp(.075+.29*fresnel+.28*edgeLight+.19*network+.22*tissueThick+.19*satin,0.0,.87);
+    if(coverage<.003)discard;
+    gl_FragColor=vec4(color,opacity);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+   }
+  `
+ });
+ const mesh=new THREE.Mesh(buildMembrane(phase),material);
+ mesh.position.set(...position);
+ mesh.rotation.set(...rotation);
+ mesh.scale.setScalar(scale);
+ sectors[sector].add(mesh);
+ return {mesh,phase,sector,restRoll:rotation[2]};
+});
+
+// Curved image layers are fixed to the reference space, with stereo parallax.
+const vestibuleLayers=new THREE.Group();
+vestibuleLayers.visible=false;
+encounterWorld.add(vestibuleLayers);
+const useSpatialLayers=new URLSearchParams(location.search).get('entrada')!=='3d' && !useBaselineNacre;
+let vestibuleLayersReady=false;
+if(useSpatialLayers){
+ new THREE.TextureLoader().load('./assets/umbral-cosmo.webp',texture=>{
+  texture.colorSpace=THREE.SRGBColorSpace;
+  texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+  const layers=[
+   // center azimuth, angular width, distance, center height, height, UV start, UV width, intensity
+   [-.54,1.26,3.9,.56,2.85,0,.53,.88],
+   [ .69,1.15,4.5,.16,2.90,.60,.40,.90],
+   [-1.76,1.07,3.1,.29,2.34,.58,.42,.69],
+   [ 1.93,1.18,3.4,.69,2.65,0,.43,.64],
+   [ 2.93,1.26,5.8,.05,3.72,.53,.47,.59],
+   [-2.59,1.03,6.2,.93,2.55,0,.43,.43]
+  ];
+  for(const [angle,width,radius,center,height,offset,span,intensity] of layers){
+   const positions=[],uvs=[],indices=[];
+   const segments=36;
+   for(let i=0;i<=segments;i++){
+    const u=i/segments;
+    const a=angle+(u-.5)*width;
+    for(let j=0;j<2;j++){
+     positions.push(radius*Math.sin(a),center+(j-.5)*height,-radius*Math.cos(a));
+     uvs.push(u,j);
+    }
+    if(i){
+     const k=i*2-2;
+     indices.push(k,k+1,k+2,k+1,k+3,k+2);
+    }
+   }
+   const geometry=new THREE.BufferGeometry();
+   geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+   geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+   geometry.setIndex(indices);
+   const material=new THREE.ShaderMaterial({
+    transparent:true,depthWrite:false,side:THREE.DoubleSide,
+    uniforms:{art:{value:texture},crop:{value:new THREE.Vector2(offset,span)},strength:{value:intensity}},
+    vertexShader:`
+     varying vec2 cardUV;
+     void main(){
+      cardUV=uv;
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);
+     }
+    `,
+    fragmentShader:`
+     uniform sampler2D art;
+     uniform vec2 crop;
+     uniform float strength;
+     varying vec2 cardUV;
+     void main(){
+      vec3 pigment=texture2D(art,vec2(crop.x+crop.y*cardUV.x,cardUV.y)).rgb;
+      float brightness=max(pigment.r,max(pigment.g,pigment.b));
+      float horizontal=smoothstep(0.0,.14,cardUV.x)*(1.0-smoothstep(.86,1.0,cardUV.x));
+      float vertical=smoothstep(0.0,.10,cardUV.y)*(1.0-smoothstep(.90,1.0,cardUV.y));
+      float alpha=smoothstep(.016,.17,brightness)*horizontal*vertical*strength;
+      if(alpha<.006)discard;
+      gl_FragColor=vec4(pigment,alpha);
+      #include <colorspace_fragment>
+     }
+    `
+   });
+   const layer=new THREE.Mesh(geometry,material);
+   // Far layers blend first, independently of where the user looks.
+   layer.renderOrder=-radius;
+   vestibuleLayers.add(layer);
+  }
+  vestibuleLayersReady=true;
+ },undefined,error=>console.warn('[Cosmo Fungi] Umbral 2.5D:',error));
+}
+
+const mineralForms = [
+ {
+  // Coral: broad folds with a smaller recessed cavity.
+  profile:[[.22,-.64],[.55,-.56],[.74,-.10],[.62,.34],[.46,.63],[.32,.53],[.39,.23],[.45,-.08],[.33,-.40],[.22,-.64]],
+  outer:0xD9A79A, inner:0xC98D72, lobes:5, twist:2.8, folds:34,
+  position:[-1.54,.14,-3.25], tilt:[1.01,-.38], period:9.5, roughness:.76
+ },
+ {
+  // Jade: two compact interlocking shells expose dark openings.
+  profile:[[.19,-.48],[.48,-.42],[.65,-.13],[.60,.22],[.43,.44],[.30,.40],[.34,.15],[.38,-.12],[.29,-.33],[.19,-.48]],
+  outer:0x7E9A7A, inner:0x425C49, lobes:5, twist:1.7, folds:20, facets:15,
+  position:[1.56,-.20,-3.12], tilt:[1.10,.52], period:14.5, roughness:.53
+ },
+ {
+  // Nácar: a thin flared rim around layered pearl and violet surfaces.
+  profile:[[.14,-.63],[.29,-.39],[.49,-.14],[.62,.19],[.75,.58],[.65,.60],[.52,.29],[.38,-.05],[.24,-.38],[.14,-.63]],
+  outer:0xD8D5CF, inner:0xA58FA8, lobes:3, twist:4.4, folds:49,
+  position:[.07,.05,-3.6], tilt:[1.10,-.40], period:18, roughness:.33
+ }
+].map((shape, index) => {
+ const group = new THREE.Group();
+ const geometry = mineralShell(shape);
+ const materialOptions = {
+  vertexColors:true, roughness:shape.roughness, metalness:.06 + index * .10,
+  side:THREE.DoubleSide, emissive:shape.inner, emissiveIntensity:.045,
+  envMap:mineralEnvironment, envMapIntensity:.70
+ };
+ const material = index===2
+  ? new THREE.MeshPhysicalMaterial({
+   ...materialOptions, clearcoat:.38, clearcoatRoughness:.32,
+   iridescence:.32, iridescenceIOR:1.34, iridescenceThicknessRange:[160,320]
+  })
+  : new THREE.MeshStandardMaterial(materialOptions);
+ const layers = [
+  [
+   [0,0,0, ...shape.tilt, 0, 1],
+   [-.42,-.21,.18,1.28,-.78,1.4,.58],
+   [.43,.10,.20,.92,.95,-.7,.47],
+   [-.15,.38,-.19,.65,.35,1.1,.40],
+   [.18,-.37,.12,1.32,.60,2.1,.32]
+  ],
+  [
+   [0,0,0,...shape.tilt,0,1],
+   [.35,-.15,.14,.76,.94,.84,.73],
+   [-.37,.08,-.12,1.35,-.25,1.6,.63],
+   [.10,.28,-.20,.47,.90,2.0,.49]
+  ],
+  [
+   [0,0,0,...shape.tilt,0,1],
+   [.13,-.10,.07,1.23,-.49,.17,.86],
+   [.26,-.18,.12,1.36,-.59,.32,.72],
+   [.37,-.27,.16,1.49,-.69,.47,.58]
+  ]
+ ][index];
+ const shells = new THREE.InstancedMesh(geometry, material, layers.length);
+ const transform = new THREE.Object3D();
+ layers.forEach(([x,y,z,tip,roll,turn,scale], layerIndex) => {
+  transform.position.set(x,y,z);
+  transform.rotation.set(tip,turn,roll);
+  transform.scale.set(scale,scale,index === 2 ? scale * .84 : scale);
+  transform.updateMatrix();
+  shells.setMatrixAt(layerIndex,transform.matrix);
+ });
+ shells.instanceMatrix.needsUpdate=true;
+ if(index===2){
+  group.add(createNacreSculpture(material));
+  geometry.dispose();
+ }else{
+  group.add(shells);
+ }
+ group.position.set(...shape.position);
+ encounterWorld.add(group);
+ return {group, material, baseY:shape.position[1], period:shape.period};
+});
+// Keep the original sector available for a like-for-like comparison.
+if(new URLSearchParams(location.search).get('jade')!=='baseline'){
+ (async()=>{
+  const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
+  const {scene:jade}=await new GLTFLoader().loadAsync('./assets/jade-eliptico.glb');
+  jade.traverse(node=>{
+   if(!node.isMesh)return;
+   node.material=new THREE.MeshStandardMaterial({
+    color:0x7E9A7A,roughness:.64,metalness:.12,
+    envMap:mineralEnvironment,envMapIntensity:.85,
+    emissive:0x5E7863,emissiveIntensity:.13
+   });
+  });
+  const original=membranes.find(entry=>entry.sector===2).mesh;
+  jade.position.copy(original.position);
+  jade.rotation.set(.28,-.38,-.31);
+  jade.scale.setScalar(1.60);
+  sectors[2].add(jade);
+  original.visible=false;
+ })().catch(error=>console.warn('[Cosmo Fungi] Jade experimental:',error));
+}
+const nacreReady = useBaselineNacre ? Promise.resolve() : (async () => {
+ const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
+ const fallback=mineralForms[2];
+ const {scene:model}=await new GLTFLoader().loadAsync('./assets/nacar-r2.glb');
+ const materials=new Set();
+ model.traverse(node=>{
+  if(!node.isMesh)return;
+  const surfaces=Array.isArray(node.material)?node.material:[node.material];
+  for(const surface of surfaces){
+   surface.envMap=mineralEnvironment;
+   surface.envMapIntensity=.68;
+   surface.emissive.set(0xA58FA8);
+   surface.emissiveIntensity=.035;
+   materials.add(surface);
+  }
+ });
+ if(materials.size!==1)throw new Error('Nácar requiere un material.');
+ model.rotation.set(.08,-.34,-.12);
+ model.scale.setScalar(.92);
+ const previousMeshes=fallback.group.children.slice();
+ fallback.group.add(model);
+ fallback.material=materials.values().next().value;
+ for(const previous of previousMeshes){
+  fallback.group.remove(previous);
+  previous.traverse(node=>{
+   if(node.isMesh){
+    node.geometry.dispose();
+    node.material.dispose();
+   }
+  });
+ }
+})().catch(error=>{
+ $('revision').textContent+=' · Nácar procedural';
+ console.warn('[Cosmo Fungi] Se conserva Nácar procedural:',error);
+});
+keyLight.position.set(-.85,1.05,-1.45);
+fillLight.position.set(1.5,-.16,-4.6);
+encounterWorld.add(keyLight, fillLight);
+sculptureGroup=new THREE.Group();scene.add(sculptureGroup);
+const sculptMat=new THREE.MeshStandardMaterial({color:0xA58FA8,roughness:.38,metalness:.18,emissive:0x342639,emissiveIntensity:.2});
+const geo=organicGeometry(.29, 1.35, 1.23);sculpture=new THREE.Mesh(geo,sculptMat);sculptureGroup.add(sculpture);
+const innerLight=new THREE.PointLight(0xD7A25C,0,1.8);sculptureGroup.add(innerLight);
+menuRoot=new THREE.Group();scene.add(menuRoot);
+const raycaster=new THREE.Raycaster(),tempVec=new THREE.Vector3(),pos=new THREE.Vector3(),orient=new THREE.Quaternion(),horizontal=new THREE.Vector3(),localTip=new THREE.Vector3();
+const pointerOrigin=new THREE.Vector3(),pointerDirection=new THREE.Vector3(),pointerRotation=new THREE.Quaternion();
+const focusDot=new THREE.Mesh(
+ new THREE.SphereGeometry(.008,12,8),
+ new THREE.MeshBasicMaterial({color:0xF0DAC0,depthTest:false})
+);
+focusDot.visible=false;
+focusDot.renderOrder=6;
+scene.add(focusDot);
+handFactory=new XRHandModelFactory();
+for(let i=0;i<2;i++){
+ const hand=renderer.xr.getHand(i);
+ hand.add(handFactory.createHandModel(hand,'spheres'));
+ scene.add(hand);
+}
+function rayHit(){
+ menuRoot.updateMatrixWorld(true);
+ raycaster.set(pointerOrigin,pointerDirection);
+ return raycaster.intersectObjects(menuButtons,false)[0];
+}
+function webXRHit(frame,source,reference){
+ if(!frame||!source?.targetRaySpace||!reference)return;
+ const pose=frame.getPose(source.targetRaySpace,reference);
+ if(!pose)return;
+ const {position,orientation}=pose.transform;
+ pointerOrigin.set(position.x,position.y,position.z);
+ pointerRotation.set(orientation.x,orientation.y,orientation.z,orientation.w);
+ pointerDirection.set(0,0,-1).applyQuaternion(pointerRotation);
+ return rayHit();
+}
+function onXRSelect(event){
+ if(!menuReady||!menuPlaced)return;
+ const hit=webXRHit(event.frame,event.inputSource,renderer.xr.getReferenceSpace());
+ if(hit)selectAction(hit.object.userData.action);
+}
+function textPanel(content,w,h,size=52,color='#D8D5CF',background=null){
+ const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256;
+ const ctx=canvas.getContext('2d');if(background){ctx.fillStyle=background;ctx.beginPath();ctx.roundRect(4,4,1016,248,82);ctx.fill();ctx.strokeStyle='#8A8173';ctx.lineWidth=3;ctx.stroke()}
+ ctx.fillStyle=color;
+ ctx.font=content==='Autopoesis' ? `${size}px "Instrument Serif", Georgia, serif` : `600 ${size}px "DM Sans", system-ui, sans-serif`;
+ ctx.textAlign='center';ctx.textBaseline='middle';
+ const lines=Array.isArray(content)?content:[content];lines.forEach((str,i)=>ctx.fillText(str,512,128+(i-(lines.length-1)/2)*77,960));
+ const tx=new THREE.CanvasTexture(canvas);tx.colorSpace=THREE.SRGBColorSpace;
+ tx.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+ return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,side:THREE.DoubleSide}));
+}
+function clearMenu(){
+ for(const o of [...menuRoot.children]){
+  o.traverse(n=>{if(n.isMesh){n.geometry.dispose();if(n.material?.map)n.material.map.dispose();n.material?.dispose?.()}});
+  menuRoot.remove(o);
+ }
+ menuButtons=[];
+}
+function addLine(label,x,y,width,height,size,color='#D8D5CF'){
+ const line = textPanel(label,width,height,size,color);
+ line.position.set(x,y,0);
+ line.renderOrder=3;
+ menuRoot.add(line);
+}
+function addButton(action,label,x,y,width,height){
+ const mesh = textPanel(label,width,height,action==='explore'?82:74,
+  '#F0E9DD',action==='explore'?'#272F2D':null);
+ mesh.position.set(x,y,.012);
+ mesh.userData.action=action;
+ mesh.renderOrder=3;
+ menuRoot.add(mesh);
+ menuButtons.push(mesh);
+}
+function rebuildMenu(){
+ clearMenu();
+ caption=null;
+ const p=t();
+ if(mode==='menu'){
+  addLine('Autopoesis',0,.36,1.58,.24,164,'#F0E0D2');
+  addLine('COSMO FUNGI',0,.18,.68,.085,68,'#EBD1BF');
+  addButton('explore',lang.value==='es'?'Entrar al Encuentro   →':'Enter the Encounter   →',0,-.21,1.17,.20);
+  addButton('language',lang.value==='es'?'ES · EN':'EN · ES',-.46,-.42,.28,.13);
+  addButton('subtitles',p.subsVR+(subs.checked?'ON':'OFF'),0,-.42,.56,.13);
+  addButton('exit',p.exit,.45,-.42,.30,.13);
+ }else{
+  addButton('back',p.back,-.37,-.89,.56,.125);
+  addButton('exit',p.exit,.37,-.89,.48,.125);
+ }
+}
+function selectAction(action){
+ const now=performance.now();if(now-lastSelection<650)return;lastSelection=now;
+ if(action==='explore'){
+  mode='encounter';encounterStart=performance.now();
+  encounterMeasured=false;frameIntervals.length=0;rebuildMenu();
+ }
+ if(action==='back'){mode='menu';rebuildMenu()}
+ if(action==='language'){lang.value=lang.value==='es'?'en':'es';refreshDOM()}
+ if(action==='subtitles'){subs.checked=!subs.checked;refreshDOM()}
+ if(action==='exit')session?.end().catch(console.warn);
+}
+function positionWorld(){
+ const xrCamera=renderer.xr.getCamera(camera);
+ xrCamera.updateMatrixWorld(true);
+ xrCamera.getWorldPosition(pos);
+ xrCamera.getWorldQuaternion(orient);
+ horizontal.set(0,0,-1).applyQuaternion(orient);horizontal.y=0;
+ if(horizontal.lengthSq()<.01)horizontal.set(0,0,-1);horizontal.normalize();
+ const yaw=Math.atan2(-horizontal.x,-horizontal.z);
+ const right=new THREE.Vector3(1,0,0).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
+ menuRoot.position.copy(pos).addScaledVector(horizontal,1.65);
+ menuRoot.position.y=pos.y+.31;
+ menuRoot.rotation.set(0,yaw,0);
+ encounterWorld.position.copy(pos);
+ encounterWorld.rotation.set(0,yaw,0);
+ // The reactive object sits within arm's reach and to the user's right.
+ sculptureGroup.position.copy(pos).addScaledVector(horizontal,.72).addScaledVector(right,.62);
+ sculptureGroup.position.y=pos.y-.43;
+ menuRoot.updateMatrixWorld(true);
+ sculptureGroup.updateMatrixWorld(true);
+}
+renderer.xr.addEventListener('sessionstart',()=>{
+ landing.hidden=true;document.body.classList.add('invr');mode='menu';rebuildMenu();menuReady=true;vrReady=true;menuPlaced=false;pinchHeld=false;setStatus(t().ready)
+});
+renderer.xr.addEventListener('sessionend',()=>{
+ session=null;menuReady=false;menuPlaced=false;pinchHeld=false;landing.hidden=false;document.body.classList.remove('invr');enter.disabled=false;mode='menu';
+});
+exitVR.addEventListener('click',()=>session?.end());
+let previous=performance.now();
+renderer.setAnimationLoop((now,frame)=>{
+ const frameInterval=now-previous;
+ const dt=Math.max(0,Math.min(frameInterval/1000,.05));previous=now;const time=now*.001;
+ skyMat.uniforms.uTime.value=time;
+ mineralForms.forEach(({group,material,baseY,period},index) => {
+  const phase = time / period * Math.PI * 2 + index * 1.7;
+  group.position.y = baseY + Math.sin(phase) * .045;
+  group.rotation.y = Math.sin(phase * .41) * .19;
+  group.scale.setScalar(1 + Math.sin(phase) * .023);
+  material.emissiveIntensity = .035 + (Math.sin(phase) + 1) * .025;
+ });
+ const encounterTime=mode==='encounter'?Math.max(0,Math.min(encounterDuration,(now-encounterStart)/1000)):0;
+ if(mode==='encounter' && !encounterMeasured && frameInterval>0){
+  if(encounterTime<encounterDuration){
+   frameIntervals.push(frameInterval);
+  }else{
+   encounterMeasured=true;
+   const ordered=frameIntervals.slice().sort((a,b)=>a-b);
+   if(ordered.length)console.info('[Cosmo Fungi] Entrega de cuadros XR', {
+    revision:'landing-umbral-25d-r12', samples:ordered.length,
+    medianMs:ordered[Math.floor(ordered.length*.5)],
+    p95Ms:ordered[Math.floor(ordered.length*.95)]
+   });
+  }
+ }
+ const revealTarget=THREE.MathUtils.smoothstep(encounterTime,2,9);
+ sceneReveal = THREE.MathUtils.damp(sceneReveal,revealTarget,3,dt);
+ keyLight.intensity = 24 + 12 * sceneReveal;
+ fillLight.intensity = 14 + 8 * sceneReveal;
+ mineralForms[2].material.envMapIntensity=.68+.52*sceneReveal;
+ mineralForms[0].material.envMapIntensity=.70-.25*sceneReveal;
+ mineralForms[1].material.envMapIntensity=.70-.25*sceneReveal;
+ const isVR=renderer.xr.isPresenting;
+ menuRoot.visible=isVR;
+ if(!isVR)focusDot.visible=false;
+ const showMembranes=!isVR || !useBaselineNacre;
+ const showVestibule=vestibuleLayersReady && (!isVR || mode==='menu');
+ vestibuleLayers.visible=showVestibule;
+ membraneField.visible=showMembranes && !showVestibule;
+ currentTime.value=time;
+ for(const {group} of mineralForms)group.visible=!showMembranes;
+ for(const {mesh,phase,restRoll} of membranes){
+  mesh.rotation.z=restRoll+.026*Math.sin(time*.29+phase);
+  mesh.material.uniforms.time.value=time+phase;
+  mesh.material.uniforms.reveal.value=mode==='menu'?0.68:Math.max(.88,sceneReveal);
+ }
+ if(!isVR){
+  encounterWorld.position.set(innerWidth<660?.1:1.28,1.78,0);
+  encounterWorld.rotation.set(0,0,0);
+ }
+ encounterWorld.visible=true;
+ sculptureGroup.visible=isVR && mode==='menu' && useBaselineNacre;
+ if(isVR){
+  if(!menuPlaced && frame){positionWorld();menuPlaced=true;}
+  sky.position.copy(renderer.xr.getCamera(camera).getWorldPosition(tempVec));
+  const reference=renderer.xr.getReferenceSpace(),sources=session?.inputSources||[];
+  let pointedHit;
+  for(const source of sources){
+   pointedHit ||= webXRHit(frame,source,reference);
+  }
+  let minDistance=Infinity;activeHands=0;let anyPinching=false;
+  if(frame&&reference){
+   for(const source of sources){
+    if(!source.hand)continue;activeHands++;
+    const tip=source.hand.get('index-finger-tip');
+    const thumb=source.hand.get('thumb-tip');
+    const distal=source.hand.get('index-finger-phalanx-distal');
+    const indexPose=tip&&frame.getJointPose(tip,reference);
+    const thumbPose=thumb&&frame.getJointPose(thumb,reference);
+    const distalPose=distal&&frame.getJointPose(distal,reference);
+    if(indexPose){
+     const pp=indexPose.transform.position;
+     localTip.set(pp.x,pp.y,pp.z);
+     minDistance=Math.min(minDistance,localTip.distanceTo(sculptureGroup.position));
+    }
+    if(thumbPose){
+     const p=thumbPose.transform.position;
+     minDistance=Math.min(minDistance,Math.hypot(p.x-sculptureGroup.position.x,p.y-sculptureGroup.position.y,p.z-sculptureGroup.position.z));
+    }
+    if(indexPose&&thumbPose){
+     const a=indexPose.transform.position,b=thumbPose.transform.position;
+     const pinching=Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)<.034;
+     if(pinching)anyPinching=true;
+     if(distalPose){
+      const d=distalPose.transform.position;
+      if(!webXRHit(frame,source,reference)){
+       pointerOrigin.set(a.x,a.y,a.z);
+       pointerDirection.set(a.x-d.x,a.y-d.y,a.z-d.z).normalize();
+       const fallbackHit=rayHit();
+       pointedHit ||= fallbackHit;
+       if(fallbackHit && pinching && !pinchHeld)selectAction(fallbackHit.object.userData.action);
+      }
+     }
+    }
+   }
+  }
+  focusDot.visible=Boolean(pointedHit && menuButtons.includes(pointedHit.object));
+  if(focusDot.visible){
+   focusDot.position.copy(pointedHit.point);
+  }
+  for (const button of menuButtons) {
+   const lighting=button===pointedHit?.object?1.28:1;
+   button.material.color.setScalar(THREE.MathUtils.damp(button.material.color.r,lighting,14,dt));
+  }
+  pinchHeld=anyPinching;
+  const approach=Number.isFinite(minDistance)?THREE.MathUtils.clamp((.83-minDistance)/.43,0,1):0;
+  proximity=THREE.MathUtils.damp(proximity,approach,5,dt);
+  const isTouch=minDistance<.34;
+  if(isTouch&&!wasNear)impulse=1;
+  wasNear=isTouch;
+  impulse=Math.max(0,impulse-dt*.85);
+  touched=THREE.MathUtils.damp(touched,isTouch?1:0,9,dt);
+  sculpture.scale.setScalar(1+Math.sin(time*1.6)*.025+proximity*.13+impulse*.21);
+  sculpture.rotation.y+=dt*(.15+proximity*.35);
+  sculptMat.emissiveIntensity=.20+proximity*.6+touched*.4+impulse*.5;
+  innerLight.intensity=proximity*7+impulse*10;
+  if(mode==='encounter' && subs.checked){
+   // Cues displayed as spatial captions; always derived from the same scene time.
+   if(!caption) {
+    caption=textPanel('',2.1,.16,41);caption.position.set(0,-.58,.03);menuRoot.add(caption);
+   }
+   const elapsed=encounterTime;
+   const phrase=elapsed<5?t().encounter:elapsed<10?t().encounter2:'';
+   if(caption.userData.message!==phrase){
+    menuRoot.remove(caption);caption.geometry.dispose();caption.material.map.dispose();caption.material.dispose();
+    caption=textPanel(phrase,2.1,.16,37);caption.position.set(0,-.57,.03);menuRoot.add(caption);caption.userData.message=phrase;
+   }
+   const cueTime = elapsed % 5;
+   caption.material.opacity = phrase ? Math.min(1,cueTime/.35,(5-cueTime)/.35) : 0;
+  }else if(caption){menuRoot.remove(caption);caption.geometry.dispose();caption.material.map.dispose();caption.material.dispose();caption=null}
+ }
+ renderer.render(scene,camera);
+});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+if(!navigator.xr){setStatus(t().unsupported)}
+else try{
+ const ok=await navigator.xr.isSessionSupported('immersive-vr');
+ if(ok)await nacreReady;
+ enter.disabled=!ok;setStatus(ok?t().ready:t().unsupported);
+}catch(error){setStatus('WebXR: '+error.message)}
+enter.addEventListener('click',async()=>{
+ if(!navigator.xr)return;
+ enter.disabled=true;setStatus(t().loading);
+ try{
+  // The browser gesture must originate the session request; this is the exact
+  // pattern already validated by the user's Quest 3 baseline.
+  const newSession=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','hand-tracking']});
+  session=newSession;
+  newSession.addEventListener('selectstart',onXRSelect);
+  newSession.addEventListener('end',()=>newSession.removeEventListener('selectstart',onXRSelect),{once:true});
+  await renderer.xr.setSession(newSession);
+ }catch(error){
+  setStatus('WebXR: '+error.name+' — '+error.message);
+  if(session){try{await session.end()}catch{}}session=null;enter.disabled=false;
+ }
+});
+</script>
+</body>
+</html>
