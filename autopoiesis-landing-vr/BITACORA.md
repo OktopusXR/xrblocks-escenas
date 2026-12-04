@@ -1,0 +1,96 @@
+# BITÁCORA TÉCNICA — AUTOPOIESIS XR
+**Registro inicial: 3 de diciembre de 2026 · Base reproducible del desarrollo**
+
+## 1. URLs que deben recordarse y para qué sirven
+
+**URL BASE DE DESARROLLO VISUAL / MENÚ ORIGINAL**  
+https://oktopusxr.github.io/xrblocks-escenas/autopoiesis-menu/
+
+Código: `autopoiesis-menu/index.html`  
+Esta es la **puerta de entrada y referencia del menú original** con las dos rutas de laboratorio (Hito 01 y OBSIDIAN). Al desarrollar el nuevo landing conservar la posibilidad de volver al menú y comparar las versiones. No confundir el menú HTML con una escena VR.
+
+**URL BASE TÉCNICA VALIDADA EN META QUEST 3 (VR + MANOS)**  
+https://oktopusxr.github.io/xrblocks-escenas/autopoiesis-quest-hands/
+
+Código: `autopoiesis-quest-hands/index.html`  
+Es la **referencia de implementación para cualquier nueva escena inmersiva**. El usuario confirmó dentro del navegador de Meta Quest 3 que pudo entrar en VR, ver el objeto turquesa y visualizar ambas manos. No se han validado todos los gestos, colisiones ni nuevos prototipos.
+
+**Prototipo de transición, aún experimental**  
+https://oktopusxr.github.io/xrblocks-escenas/autopoiesis-obsidian/  
+Código: `autopoiesis-obsidian/index.html`. No está confirmado el resultado de las interacciones en el visor.
+
+**Nueva ruta de trabajo propuesta para landing + vestíbulo VR**  
+`autopoiesis-landing-vr/` — especificación: [BRIEF.md](./BRIEF.md). No declarar publicada/funcional una página de esta carpeta hasta crear su `index.html` y probarla.
+
+Repositorio: https://github.com/OktopusXR/xrblocks-escenas  
+Rama de trabajo: `autopoiesis-xr-bootstrap`
+
+## 2. Cómo está implementada la base VR comprobada
+
+Al revisar el código fuente del Hito 01 se comprueban estos elementos:
+
+- Librería Three.js v0.186.0 y `XRHandModelFactory`.
+- Un `THREE.WebGLRenderer` con `renderer.xr.enabled = true`; la cámara y la escena se renderizan en un bucle `renderer.setAnimationLoop(...)`.
+- La entrada a VR solicita `navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor','hand-tracking'] })` desde el clic del usuario, y conecta el resultado mediante `renderer.xr.setSession(session)`.
+- Las manos se obtienen con `renderer.xr.getHand(0/1)` y reciben modelos visuales creados con `XRHandModelFactory`.
+- Escultura turquesa e iluminación como elementos de prueba; **la esfera turquesa no es la identidad estética definitiva de Cosmo Fungi**.
+- Un botón de salida finaliza la sesión; gestión de estados y mensajes básicos.
+
+**Regla:** preservar exactamente esta base en su ruta original. Hacer trabajo nuevo en una carpeta separada, reutilizar el patrón exitoso de una sola sesión, un solo renderizador y ambas manos. No cambiar de motor ni alterar el código original como atajo.
+
+## 3. Registro de intentos anteriores — para no repetir problemas
+
+Las pruebas XR Blocks con `xb.init()`, su botón de entrada y los intentos de entrada custom mostraron errores de soporte/entrada en Quest Browser. El navegador sí llegó a declarar `immersive-vr: true`. Eso no valida XR Blocks inmersivo en Quest. La ruta que sí funcionó con manos fue Three.js + WebXR nativo. XR Blocks sigue como objetivo técnico documentado pero requiere una **prueba de paridad** (VR + manos + menú) independiente antes de sustituir la ruta funcional.
+
+## 4. Objetivo de continuidad
+
+Crear un **landing HTML accesible** y después un **vestíbulo VR auténtico**, manteniendo el mismo circuito de entrada usado por la base Hito 01.
+
+- Landing: `AUTOPOIESIS XR / COSMO FUNGI`, selección ES/EN, subtítulos ON/OFF, botón de entrar, sección Sobre la obra y acceso al laboratorio.
+- VR: skybox 360° **abisal abstracto**, con #0D1114 como base; veladuras sutiles salvia, malva, perla y ámbar. No estrellas genéricas, galaxias ni paisajes.
+- Escena VR: manos visibles, volúmenes escultóricos genuinamente 3D y menú espacial legible/operable. No sustituir la escena XR por una imagen de fondo 2D.
+- Menú: `Iniciar El Encuentro`, idioma ES/EN, subtítulos y salida; selección con manos y alternativa con controladores, a verificar físicamente.
+- Recorrido de obra según documento maestro vigente: **El Encuentro → OBSIDIAN breve → Cosmo Fungi (60 segundos) → cierre**. La modalidad solo funciona completa y no espera un segundo visor; multiusuario queda opcional.
+- Tres entidades abstractas con autonomía propia: Coral (rosa terracota), Jade (verde salvia/oliva) y Nácar (perla/malva/lavanda). Obsidian es solo transición puntual, no protagonista.
+- Asegurar contraste del menú y subtítulos aun cuando la atmósfera sea oscura.
+
+Referencias: documento maestro V6 y anexos V7/V8 en Drive  
+https://docs.google.com/document/d/1drkUh06vyDgF3v9kJr7q1daN4ECvwzoPl8ehNJRBnWw/edit  
+Plan de implementación detallado: [BRIEF.md](./BRIEF.md).
+
+## 5. Procedimiento de desarrollo con Codex + GitHub MCP
+
+1. Leer esta bitácora y `BRIEF.md` antes de intervenir.
+2. Leer `autopoiesis-quest-hands/index.html` y `autopoiesis-menu/index.html` en la rama `autopoiesis-xr-bootstrap`. No asumir que los archivos de `main` tienen el mismo contenido.
+3. Crear componentes nuevos **solo** en `autopoiesis-landing-vr/`, en commits pequeños; evitar editar las pruebas históricas.
+4. Probar landing en navegador normal y después en Meta Quest Browser. Para VR comprobar secuencialmente **ENTRAR → skybox → objeto(s) 3D → ambas manos → menú → selección → salir**.
+5. Separar estrictamente lo que está comprobado en código de lo que el usuario confirma físicamente en Quest 3.
+6. Registrar cada prueba en la tabla de abajo: versión/commit, URL, dispositivo, resultado VR, manos, menú, observaciones y acción siguiente.
+7. No modificar Atmosphere XR ni fusionar a `main` sin aprobación expresa.
+
+## 6. Estado actual de validación
+
+| Elemento | Estado | Evidencia |
+|---|---|---|
+| Hito 01: entrada en VR, esfera turquesa y manos | **Confirmado anteriormente por el usuario en Quest 3** | URL base `autopoiesis-quest-hands/` |
+| Menú HTML original | **Código leído en GitHub** | `autopoiesis-menu/index.html` |
+| OBSIDIAN: proximidad/contacto | **Pendiente de validación física** | `autopoiesis-obsidian/index.html` |
+| Skybox y menú espacial del nuevo landing | **Planificado, no implementado en esta bitácora** | `BRIEF.md` |
+| Paridad XR Blocks en Quest | **No confirmada** | pruebas previas fallidas |
+
+## 7. Entradas futuras de pruebas (plantilla)
+
+### [fecha] · [nombre de versión / commit]
+- URL:
+- Dispositivo / navegador:
+- ¿Entró a immersive-vr?:
+- ¿Skybox visible y sin costuras?:
+- ¿Objeto(s) tridimensional(es)?:
+- ¿Dos manos visibles?:
+- ¿Menú legible y operable?:
+- ¿Salida y retorno correctos?:
+- Problemas encontrados:
+- Próximo cambio y commit:
+
+---
+**Regla permanente:** si una versión falla, volver a la URL base VR + manos, no descartarla ni empezar de cero.
