@@ -92,7 +92,7 @@ h1{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:clamp(
   </div>
   <p id="status" role="status">Comprobando compatibilidad WebXR…</p>
   <div id="about" hidden>Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. El visitante no crea este universo: entra en relación con él.</div>
-  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">landing-abismo-r5</span></p>
+  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">landing-materia-r6</span></p>
  </div>
 </main>
 <button id="exitVR">SALIR DE VR</button>
@@ -284,7 +284,7 @@ const membraneOpenings = [
 function buildMembrane(phase){
  const rows=60,columns=94;
  const points=[],texcoords=[],bridges=[],indices=[];
- const open=[];
+ 
  for(let row=0;row<=rows;row++){
   const v=row/rows*2-1;
   for(let column=0;column<=columns;column++){
@@ -298,15 +298,15 @@ function buildMembrane(phase){
     field=Math.min(field,contour*.51);
    }
    const fold=Math.sin(u*4+phase+v*2.1);
-   const lift=.56*fold+.38*Math.cos(v*4.2-u*2+phase);
+   const ribs=.065*Math.sin(u*15.0-v*8.0+phase)*Math.cos(v*3.1);
+   const lift=.56*fold+.38*Math.cos(v*4.2-u*2+phase)+ribs;
    points.push(u*2.80,v*1.13+.48*Math.sin(u*4+phase)+.17*u*v,lift+.41*u*v);
    texcoords.push((u+1)/2,(v+1)/2);
-   bridges.push(Math.max(0,field));
-   open.push(field>.004);
+   bridges.push(field);
    if(row===0||column===0)continue;
    const d=row*(columns+1)+column,c=d-1,b=d-columns-1,a=b-1;
-   if(open[a]&&open[c]&&open[b])indices.push(a,c,b);
-   if(open[b]&&open[c]&&open[d])indices.push(b,c,d);
+   if(Math.max(bridges[a],bridges[c],bridges[b])>-.025)indices.push(a,c,b);
+   if(Math.max(bridges[b],bridges[c],bridges[d])>-.025)indices.push(b,c,d);
   }
  }
  const geometry=new THREE.BufferGeometry();
@@ -325,44 +325,84 @@ const membranes = [
 ].map(({phase,position,rotation,tint})=>{
  const material=new THREE.ShaderMaterial({
   side:THREE.DoubleSide, transparent:true, depthWrite:false,
-  uniforms:{time:{value:0},reveal:{value:0},tint:{value:new THREE.Color(tint)}},
+  uniforms:{time:{value:0},reveal:{value:0},phase:{value:phase},tint:{value:new THREE.Color(tint)}},
   vertexShader:`
    uniform float time;
    attribute float edgeDepth;
    varying vec2 sheetUV;
-   varying vec3 viewNormal, viewDirection;
-   varying float edge, distanceToEye;
+   varying vec3 viewNormal,viewPosition;
+   varying float edge;
    void main(){
     sheetUV=uv;
     edge=edgeDepth;
-    vec3 p=position+normal*sin(uv.x*9.0+uv.y*5.0-time*.45)*.045;
+    float strain=sin(uv.x*9.0+uv.y*5.0-time*.45);
+    strain+=.35*sin(uv.y*15.0-uv.x*7.0+time*.32);
+    vec3 p=position+normal*strain*.043;
     vec4 view=modelViewMatrix*vec4(p,1.0);
-    viewNormal=normalize(normalMatrix*normal);
-    viewDirection=normalize(-view.xyz);
-    distanceToEye=-view.z;
+    viewNormal=normalMatrix*normal;
+    viewPosition=view.xyz;
     gl_Position=projectionMatrix*view;
    }
   `,
   fragmentShader:`
-   uniform float time,reveal;
+   uniform float time,reveal,phase;
    uniform vec3 tint;
    varying vec2 sheetUV;
-   varying vec3 viewNormal, viewDirection;
-   varying float edge,distanceToEye;
+   varying vec3 viewNormal,viewPosition;
+   varying float edge;
+
+   float thread(float ridge,float width){
+    float pixel=max(fwidth(ridge),.003);
+    return (1.0-smoothstep(width,width+pixel,ridge))
+      *(1.0-smoothstep(.40,.85,pixel));
+   }
+
    void main(){
-    float grazing=pow(1.0-abs(dot(normalize(viewNormal),normalize(viewDirection))),2.55);
-    float contour=1.0-smoothstep(.008,.072,edge);
-    vec2 flow=sheetUV;
-    flow.y+=.16*sin(flow.x*13.0)+.05*sin(flow.x*36.0);
-    float veins=pow(.5+.5*sin(flow.y*118.0+sin(flow.x*38.0)*2.1),16.0);
-    float branches=pow(.5+.5*sin(flow.y*47.0-flow.x*29.0+sin(flow.y*35.0)*2.2),19.0);
-    float pulse=.70+.30*sin(flow.x*12.0+flow.y*7.0-time*.64);
-    vec3 foil=mix(tint,vec3(.56,.37,.79),grazing*.53);
-    foil=mix(foil,vec3(.99,.59,.28),veins*branches*.68);
-    float light=.20+grazing*.50+contour*.28+veins*.11+branches*.10;
-    float depth=clamp(1.28-distanceToEye*.12,.27,.88);
-    float opacity=(.08+grazing*.32+contour*.26+veins*.10+branches*.075)*depth;
-    gl_FragColor=vec4(foil*light*pulse,opacity*mix(.34,1.0,reveal));
+    float edgeAA=clamp(fwidth(edge),.001,.035);
+    vec2 q=sheetUV;
+    float ridgeA=sin(q.x*12.0+q.y*17.0+phase);
+    float ridgeB=sin(q.x*29.0-q.y*13.0-phase);
+    vec2 grain=q+vec2(ridgeA*.073+ridgeB*.036,ridgeB*.102);
+    float structure=grain.y*49.0+grain.x*16.0+2.6*sin(grain.x*13.0+phase);
+    float branching=grain.x*59.0-grain.y*37.0+1.8*sin(grain.y*17.0);
+    float finer=grain.y*212.0+grain.x*77.0+2.7*sin(grain.x*41.0);
+    float strands=thread(abs(sin(structure)),.095);
+    float forks=thread(abs(sin(branching)),.065);
+    float micro=thread(abs(sin(finer)),.064);
+    float network=clamp(strands*(.54+.46*ridgeB)+forks*.55+micro*.22,0.0,1.0);
+    float coverage=smoothstep(-edgeAA,edgeAA,edge);
+    vec3 eye=normalize(-viewPosition);
+    vec3 n=normalize(viewNormal);
+    if(dot(n,eye)<0.0)n=-n;
+    float grainHeight=sin(structure)*.0024+sin(branching)*.0012;
+    vec3 dpdx=dFdx(viewPosition),dpdy=dFdy(viewPosition);
+    vec3 tangent=cross(dpdy,n),bitangent=cross(n,dpdx);
+    float divisor=dot(dpdx,tangent);
+    float safeDivisor=(divisor<0.0?-1.0:1.0)*max(abs(divisor),.000001);
+    vec3 detail=(tangent*dFdx(grainHeight)+bitangent*dFdy(grainHeight))/safeDivisor;
+    n=normalize(n-detail/max(1.0,length(detail)*1.8));
+
+    float fresnel=pow(1.0-clamp(dot(n,eye),0.0,1.0),2.35);
+    float edgeLight=1.0-smoothstep(.004,.056,edge);
+    float innerLip=1.0-smoothstep(.001,.023,abs(edge-.022));
+    vec3 key=normalize(vec3(-.47,.65,.62));
+    vec3 rim=normalize(vec3(.72,-.18,.57));
+    float satin=pow(max(0.0,dot(n,normalize(key+eye))),24.0);
+    float gleam=pow(max(0.0,dot(n,normalize(rim+eye))),63.0);
+    float interference=.5+.5*cos(8.7*dot(n,eye)+ridgeA*1.52+phase);
+    vec3 film=mix(vec3(.65,.40,.78),vec3(.87,.90,.72),interference);
+    float junction=pow(clamp(strands*forks,0.0,1.0),2.0);
+    float tide=.5+.5*sin(q.x*11.0+q.y*7.8-time*.62+phase);
+    float depth=clamp(1.31+viewPosition.z*.11,.32,.94);
+    vec3 body=tint*(.25+.23*network+.34*fresnel);
+    vec3 reflected=film*(.43*fresnel+.36*satin+.53*gleam);
+    vec3 filaments=mix(tint,vec3(.94,.57,.30),.45)*(.28*network+.63*junction*tide);
+    vec3 rimColor=mix(film,vec3(.90,.76,.61),.52)*(.32*edgeLight+.17*innerLip);
+    vec3 color=(body+reflected+filaments+rimColor)*depth;
+    float opacity=coverage*depth*mix(.52,1.0,reveal)*
+      clamp(.13+.36*fresnel+.26*edgeLight+.19*network+.19*satin,0.0,.87);
+    if(coverage<.003)discard;
+    gl_FragColor=vec4(color,opacity);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
    }
@@ -633,7 +673,7 @@ renderer.setAnimationLoop((now,frame)=>{
    encounterMeasured=true;
    const ordered=frameIntervals.slice().sort((a,b)=>a-b);
    if(ordered.length)console.info('[Cosmo Fungi] Entrega de cuadros XR', {
-    revision:'landing-abismo-r5', samples:ordered.length,
+    revision:'landing-materia-r6', samples:ordered.length,
     medianMs:ordered[Math.floor(ordered.length*.5)],
     p95Ms:ordered[Math.floor(ordered.length*.95)]
    });
