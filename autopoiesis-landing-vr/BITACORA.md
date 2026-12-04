@@ -180,3 +180,9 @@ Plan de implementación detallado: [BRIEF.md](./BRIEF.md).
 
 - Revisión `landing-autopoesis-r8` (`a37f28c776a9756fcd64fb0304644c8f9d09b598`). Título Autopoesis en web y VR. Cuatro cintas translúcidas y 480 partículas pequeñas comparten la composición de membranas con textura iridiscente. Todo es visible desde la entrada a VR. Las partículas se agrupan en una sola geometría y usan movimiento calculado en GPU.
 - Se verificó la sintaxis del módulo. Pendiente confirmar revisión pública y valoración física de profundidad y fluidez en Quest 3.
+
+### 4 dic 2026 · Composición envolvente
+
+- Revisión `landing-autopoesis-360-r9` (`4dc2e0b4fdf1a510174f2ec96f368406a28de921`). Cuatro zonas de materia ancladas al mundo. Acceso frontal de baja densidad, dos flancos con cavidades y un sector posterior de Nácar. Las cintas son más estrechas y menos opacas. Se amplía la distribución de partículas a 360° dejando un corredor frente al menú.
+- Se incorpora [Line2 y LineMaterial](https://threejs.org/docs/pages/LineMaterial.html) de la misma versión de Three.js para hebras con ancho en metros. [Troika](https://protectwise.github.io/troika/troika-three-text/) se considera para evaluar texto SDF en una prueba separada. [XR Blocks](https://xrblocks.github.io/docs/) permite prototipar interacción, pinza y simulador; la versión pública conserva la sesión WebXR validada en Quest.
+- Sintaxis verificada. Pendiente comprobar publicación y revisar continuidad espacial, lectura de los materiales y fluidez al girar en Quest 3.
