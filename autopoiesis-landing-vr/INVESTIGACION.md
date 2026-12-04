@@ -213,3 +213,25 @@ Esta variante permite reducir la circularidad de las secciones conservando la le
 Rendericé el perfil circular rotado y el elíptico 0,72 a 90° y 135° con la misma cámara Workbench del ensayo anterior. Al inspeccionar el par de 90°, la elipse perfila mejor el borde superior y mantiene la apertura principal. A 135° la elipse conserva dos cavidades dominantes, pero los aros siguen siendo reconocibles. Para el hackatón usar esta geometría como soporte de un único sector. La dirección de arte necesita un borde irregular con pigmento localizado y una membrana que nazca de zonas de unión. La elipse por sí sola no alcanza la materialidad del storyboard.
 
 Orden de integración propuesto en rama experimental: (1) asegurar dramaturgia completa en la sesión única existente, (2) comparar Jade elíptico con r9 en el flanco manteniendo el mismo encuadre, (3) aplicar un único velo después de comprobar profundidad, (4) distribuir Coral, Jade y Nácar a distintos azimuts y alturas y preservar corredor de entrada. No se probaron shaders nuevos ni hardware en este ensayo.
+
+## 4 de diciembre · Informe consolidado
+
+Decisión: producir la secuencia completa desde r9 y probar un solo sector con Jade elíptico antes de cambiar el resto. Conservar el menú como entrada, manos nativas, referencia espacial y una sola sesión Three.js 0.186/WebXR. La rama de producción quedó comprobada en b4bc8b73.
+
+| Ruta | Resultado esperado | Evidencia y decisión |
+|---|---|---|
+| Estratos minerales | Jade poroso y sólido, pigmento localizado y un velo que nace de una unión. Coral cálido y Nácar perlado a otras alturas y azimuts. | Blender produjo una malla elíptica conectada de 14.126 triángulos con aperturas en 16/16 vistas muestreadas. Cuatro renders A/B respaldan conservar el perfil, con trabajo de arte pendiente para evitar la lectura de aros. Primera opción. |
+| Imagen a malla | Usar TripoSR local con referencia autorizada y convertir una silueta elegida en GLB editable. Panorama exclusivamente para fondo e iluminación. | Evaluación documental. TripoSR publica MIT y ~6 GB de VRAM. Hunyuan3D ofrece síntesis PBR con mayores requisitos y licencia propia. No hacer de la reconstrucción una dependencia de entrega. |
+| Material vivo | Mapas exportados de un autómata celular neuronal para animar crecimiento y reparación en un shader. | Evaluación documental. Requiere inferencia o entrenamiento, revisión de licencia de pesos y validación de costuras. Para el minuto de entrega, simular un pulso con el shader existente. |
+
+Ejemplos: cargar el Jade como GLB con GLTFLoader en un solo flanco, escalar y orientar en un grupo de escena. Usar una malla opaca para escribir profundidad, un velo de área acotada y hebras en Line2 pegadas al borde. Partículas con la geometría Points existente, sin aumentar densidad en el primer A/B. Repetir un recorrido de mirada de 360° con idéntica luz, resolución y posición; recoger p50/p95 de intervalos con CPU/GPU separados si existe herramienta física. Referencias de implementación: [Ontik](https://github.com/danrezi-gif/Ontik-vr-shader-experience), [Flowerbed](https://developers.meta.com/vr/blog/project-flowerbed-a-webxr-case-study/), [perfilado de Meta](https://developers.meta.com/vr/documentation/web/webxr-perf-workflow/) y [Growing Neural Cellular Automata](https://distill.pub/2020/growing-ca/).
+
+### Orden de producción
+
+1. El Encuentro revela un flanco por proximidad o temporizador seguro.
+2. OBSIDIAN introduce una pausa oscura y un pulso ámbar breve, sin mover el punto de vista.
+3. Cosmo Fungi dura 60 segundos desde la entrada en ese estado. Propuesta de corte: 0–15 s apreciación de las formas, 15–40 s intercambio de pulsos entre sectores, 40–60 s disipación. La interacción puede modular luz o intensidad sin reiniciar el reloj.
+4. Cierre atenúa partículas y luz, devuelve la acción de salir o reiniciar. Probar salidas desde todas las fases y volver a entrar. Verificar cero movimiento forzado, manos legibles y continuidad al girar.
+5. Antes de adoptar cambios, contrastar r9 y un Jade en Quest. Si falta tiempo, terminar los estados con la escena r9 y tratar Jade como mejora reversible.
+
+Hecho: chequeo JS r9, generación GLB, medidas geométricas multivista, barridos de forma y renders Workbench. Pendientes: integrar en Three.js, estereoscopía, FPS físicos, perfil GPU e inferencia o entrenamiento. La búsqueda ejecutada fue paramétrica. Embeddings y optimización bayesiana se reservan para cuando haya suficientes comparaciones humanas y métricas repetidas.
