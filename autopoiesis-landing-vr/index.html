@@ -59,7 +59,7 @@ body.invr #exitVR{display:none}
   </div>
   <p id="status" role="status">Comprobando compatibilidad WebXR…</p>
   <div id="about" hidden>Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. El visitante no crea este universo: entra en relación con él.</div>
-  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">encuentro-membranas-r3</span></p>
+  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">encuentro-membranas-r4</span></p>
  </div>
 </main>
 <button id="exitVR">SALIR DE VR</button>
@@ -460,28 +460,39 @@ const geo=organicGeometry(.29, 1.35, 1.23);sculpture=new THREE.Mesh(geo,sculptMa
 const innerLight=new THREE.PointLight(0xD7A25C,0,1.8);sculptureGroup.add(innerLight);
 menuRoot=new THREE.Group();scene.add(menuRoot);
 const raycaster=new THREE.Raycaster(),tempVec=new THREE.Vector3(),pos=new THREE.Vector3(),orient=new THREE.Quaternion(),horizontal=new THREE.Vector3(),localTip=new THREE.Vector3();
-const controllers=[];
 const pointerOrigin=new THREE.Vector3(),pointerDirection=new THREE.Vector3(),pointerRotation=new THREE.Quaternion();
-let pointedButton=null;
+const focusDot=new THREE.Mesh(
+ new THREE.SphereGeometry(.008,12,8),
+ new THREE.MeshBasicMaterial({color:0xF0DAC0,depthTest:false})
+);
+focusDot.visible=false;
+focusDot.renderOrder=6;
+scene.add(focusDot);
 handFactory=new XRHandModelFactory();
 for(let i=0;i<2;i++){
- const hand=renderer.xr.getHand(i);hand.add(handFactory.createHandModel(hand,'spheres'));scene.add(hand);
- const controller=renderer.xr.getController(i);scene.add(controller);controllers.push(controller);
- controller.addEventListener('connected', event => { controller.userData.inputSource=event.data; });
- controller.addEventListener('disconnected', () => { controller.userData.inputSource=null; });
- controller.addEventListener('selectstart',()=>{
-  if(!renderer.xr.isPresenting)return;
-  if(controller.userData.inputSource?.hand)return;
-  const hit=controllerTarget(controller);
-  if(hit)selectAction(hit.userData.action);
- });
+ const hand=renderer.xr.getHand(i);
+ hand.add(handFactory.createHandModel(hand,'spheres'));
+ scene.add(hand);
 }
-function controllerTarget(controller){
- controller.getWorldPosition(pointerOrigin);
- controller.getWorldQuaternion(pointerRotation);
- pointerDirection.set(0,0,-1).applyQuaternion(pointerRotation);
+function rayHit(){
+ menuRoot.updateMatrixWorld(true);
  raycaster.set(pointerOrigin,pointerDirection);
- return raycaster.intersectObjects(menuButtons,false)[0]?.object;
+ return raycaster.intersectObjects(menuButtons,false)[0];
+}
+function webXRHit(frame,source,reference){
+ if(!frame||!source?.targetRaySpace||!reference)return;
+ const pose=frame.getPose(source.targetRaySpace,reference);
+ if(!pose)return;
+ const {position,orientation}=pose.transform;
+ pointerOrigin.set(position.x,position.y,position.z);
+ pointerRotation.set(orientation.x,orientation.y,orientation.z,orientation.w);
+ pointerDirection.set(0,0,-1).applyQuaternion(pointerRotation);
+ return rayHit();
+}
+function onXRSelect(event){
+ if(!menuReady||!menuPlaced)return;
+ const hit=webXRHit(event.frame,event.inputSource,renderer.xr.getReferenceSpace());
+ if(hit)selectAction(hit.object.userData.action);
 }
 function textPanel(content,w,h,size=52,color='#D8D5CF',background=null){
  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256;
@@ -522,7 +533,7 @@ function rebuildMenu(){
  const p=t();
  if(mode==='menu'){
   addLine('Cosmo Fungi',0,.55,1.58,.25,168,'#E6DCD0');
-  addButton('explore',lang.value==='es'?'Entrar al Encuentro   →':'Enter the Encounter   →',0,-.68,1.08,.18);
+  addButton('explore',lang.value==='es'?'Entrar al Encuentro   →':'Enter the Encounter   →',0,-.66,1.24,.22);
   addButton('language',lang.value==='es'?'ES · EN':'EN · ES',-.46,-.90,.28,.13);
   addButton('subtitles',p.subsVR+(subs.checked?'ON':'OFF'),0,-.90,.56,.13);
   addButton('exit',p.exit,.45,-.90,.30,.13);
@@ -589,7 +600,7 @@ renderer.setAnimationLoop((now,frame)=>{
    encounterMeasured=true;
    const ordered=frameIntervals.slice().sort((a,b)=>a-b);
    if(ordered.length)console.info('[Cosmo Fungi] Entrega de cuadros XR', {
-    revision:'encuentro-membranas-r3', samples:ordered.length,
+    revision:'encuentro-membranas-r4', samples:ordered.length,
     medianMs:ordered[Math.floor(ordered.length*.5)],
     p95Ms:ordered[Math.floor(ordered.length*.95)]
    });
@@ -604,6 +615,7 @@ renderer.setAnimationLoop((now,frame)=>{
  mineralForms[1].material.envMapIntensity=.70-.25*sceneReveal;
  const isVR=renderer.xr.isPresenting;
  menuRoot.visible=isVR;
+ if(!isVR)focusDot.visible=false;
  const showMembranes=isVR && mode==='encounter' && !useBaselineNacre;
  membraneField.visible=showMembranes;
  for(const {group} of mineralForms)group.visible=!showMembranes;
@@ -618,10 +630,9 @@ renderer.setAnimationLoop((now,frame)=>{
   if(!menuPlaced && frame){positionWorld();menuPlaced=true;}
   sky.position.copy(renderer.xr.getCamera(camera).getWorldPosition(tempVec));
   const reference=renderer.xr.getReferenceSpace(),sources=session?.inputSources||[];
-  pointedButton=null;
-  for(const controller of controllers){
-   const source=controller.userData.inputSource;
-   if(source && !source.hand)pointedButton ||= controllerTarget(controller);
+  let pointedHit;
+  for(const source of sources){
+   pointedHit ||= webXRHit(frame,source,reference);
   }
   let minDistance=Infinity;activeHands=0;let anyPinching=false;
   if(frame&&reference){
@@ -648,18 +659,23 @@ renderer.setAnimationLoop((now,frame)=>{
      if(pinching)anyPinching=true;
      if(distalPose){
       const d=distalPose.transform.position;
-      pointerOrigin.set(a.x,a.y,a.z);
-      pointerDirection.set(a.x-d.x,a.y-d.y,a.z-d.z).normalize();
-      raycaster.set(pointerOrigin,pointerDirection);
-      const target=raycaster.intersectObjects(menuButtons,false)[0]?.object;
-      pointedButton ||= target;
-      if(target && pinching && !pinchHeld)selectAction(target.userData.action);
+      if(!webXRHit(frame,source,reference)){
+       pointerOrigin.set(a.x,a.y,a.z);
+       pointerDirection.set(a.x-d.x,a.y-d.y,a.z-d.z).normalize();
+       const fallbackHit=rayHit();
+       pointedHit ||= fallbackHit;
+       if(fallbackHit && pinching && !pinchHeld)selectAction(fallbackHit.object.userData.action);
+      }
      }
     }
    }
   }
+  focusDot.visible=Boolean(pointedHit && menuButtons.includes(pointedHit.object));
+  if(focusDot.visible){
+   focusDot.position.copy(pointedHit.point);
+  }
   for (const button of menuButtons) {
-   const lighting=button===pointedButton?1.28:1;
+   const lighting=button===pointedHit?.object?1.28:1;
    button.material.color.setScalar(THREE.MathUtils.damp(button.material.color.r,lighting,14,dt));
   }
   pinchHeld=anyPinching;
@@ -706,6 +722,8 @@ enter.addEventListener('click',async()=>{
   // pattern already validated by the user's Quest 3 baseline.
   const newSession=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','hand-tracking']});
   session=newSession;
+  newSession.addEventListener('selectstart',onXRSelect);
+  newSession.addEventListener('end',()=>newSession.removeEventListener('selectstart',onXRSelect),{once:true});
   await renderer.xr.setSession(newSession);
  }catch(error){
   setStatus('WebXR: '+error.name+' — '+error.message);
