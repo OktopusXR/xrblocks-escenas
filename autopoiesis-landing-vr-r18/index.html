@@ -111,7 +111,7 @@ canvas.webgl{touch-action:none}
   </div>
   <p id="status" role="status">Cargando la escena y el acceso a VR…</p>
   <div id="about" hidden>Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. La autopoiesis describe cómo un sistema vivo produce y renueva los componentes que sostienen su propia organización. Aquí la red es una metáfora de esa capacidad. Tu gesto puede adelantar un pulso; la red sigue su propio ritmo.</div>
-  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">autopoesis-bosque-r18.7</span></p>
+  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">autopoesis-bosque-r18.8</span></p>
  </div>
 </main>
 <nav id="previewControls" aria-label="Vista 360°" hidden>
@@ -142,7 +142,7 @@ function storyPhase(elapsed){
 }
 const frameIntervals=[];
 let encounterMeasured=false;
-let lastSelection=0,encounterStart=0,menuPlaced=false,pinchHeld=false;
+let lastSelection=0,encounterStart=0,menuPlaced=false,pinchHeld=false,pulseByVisitor=false;
 const setStatus=(message)=>{status.textContent=message;console.info('[Cosmo Fungi]',message)};
 function t(){return copy[lang.value]}
 function savePrefs(){try{sessionStorage.setItem('autoXR.language',lang.value);sessionStorage.setItem('autoXR.subtitles',String(subs.checked))}catch{}}
@@ -892,6 +892,22 @@ function textPanel(content,w,h,size=52,color='#D8D5CF',background=null){
  tx.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
  return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,side:THREE.DoubleSide}));
 }
+const obsidianSign=textPanel('OBSIDIAN',.53,.135,105,'#E8FFF7','#1F2833');
+obsidianSign.position.copy(obsidian.position).add(new THREE.Vector3(0,.39,0));
+obsidianSign.visible=false;
+obsidianSign.material.fog=false;
+obsidianSign.material.toneMapped=false;
+obsidianSign.renderOrder=4;
+forest.add(obsidianSign);
+const signViewer=new THREE.Vector3();
+const obsidianHalo=new THREE.Mesh(new THREE.RingGeometry(.27,.283,48),new THREE.MeshBasicMaterial({
+ color:0xaefbee,side:THREE.DoubleSide,transparent:true,opacity:.58,depthWrite:false
+}));
+obsidianHalo.rotation.x=-Math.PI/2;
+obsidianHalo.position.copy(obsidian.position).add(new THREE.Vector3(0,-.25,0));
+obsidianHalo.visible=false;
+forest.add(obsidianHalo);
+
 function clearMenu(){
  for(const o of [...menuRoot.children]){
   o.traverse(n=>{if(n.isMesh){n.geometry.dispose();if(n.material?.map)n.material.map.dispose();n.material?.dispose?.()}});
@@ -907,7 +923,7 @@ function addLine(label,x,y,width,height,size,color='#D8D5CF'){
 }
 function addButton(action,label,x,y,width,height){
  const mesh = textPanel(label,width,height,action==='explore'?82:74,
-  '#F0E9DD',action==='explore'?'#272F2D':null);
+  '#F0E9DD',(action==='explore'||action==='advance')?'#272F2D':null);
  mesh.position.set(x,y,.012);
  mesh.userData.action=action;
  mesh.renderOrder=3;
@@ -936,11 +952,13 @@ function rebuildMenu(){
 function selectAction(action){
  const now=performance.now();if(now-lastSelection<650)return;lastSelection=now;
  if(action==='explore'){
+  pulseByVisitor=false;
   mode='encounter';encounterStart=performance.now();
   encounterMeasured=false;frameIntervals.length=0;rebuildMenu();
  }
  if(action==='advance' && mode==='obsidian'){
-  encounterStart=now-(encounterDuration+obsidianDuration)*1000;
+  pulseByVisitor=true;
+  encounterStart=now-fungiStart*1000;
  }
  if(action==='back'){mode='menu';rebuildMenu()}
  if(action==='language'){lang.value=lang.value==='es'?'en':'es';refreshDOM()}
@@ -990,11 +1008,14 @@ function updateSubtitles(viewer,elapsed){
   [0,5.5,es?'Mira alrededor. Puedes quedarte donde estás.':'Look around. You can stay where you are.',true],
   [5.5,11.2,es?'Este mundo ya estaba aquí. Busca señales de vida.':'This world was already here. Look for signs of life.']
  ]:mode==='obsidian'?[
-  [.35,5.2,es?'Busca OBSIDIAN a tu izquierda.':'Look for OBSIDIAN to your left.',true],
-  [5.2,9.8,es?'Apunta y haz pinza, o espera el pulso.':'Point and pinch, or wait for the pulse.',true]
+  [.35,4.5,es?'Gira a la izquierda y encuentra el cristal iluminado.':'Turn left and find the glowing crystal.',true],
+  [4.5,9.8,es?'Apunta al cristal y haz pinza o pulsa el gatillo.':'Point at the crystal and pinch or press the trigger.',true]
  ]:mode==='fungi'?[
-  [1,7,es?'Sigue el pulso con la mirada.':'Follow the pulse with your eyes.',true],
-  [13,21,es?'La red se reorganiza y vuelve a tejerse.':'The network rearranges and weaves itself again.'],
+  [.55,4.8,pulseByVisitor
+   ?es?'Tu gesto adelantó el pulso.':'Your gesture brought the pulse forward.'
+   :es?'El cristal emitió su propio pulso.':'The crystal released its own pulse.',true],
+  [4.8,9.4,es?'Sigue la luz. Gira para ver hasta dónde llega.':'Follow the light. Turn to see how far it reaches.',true],
+  [13,21,es?'La red vuelve a tejerse con sus propios filamentos.':'The network weaves itself again from its own threads.'],
   [31,39,es?'Autopoiesis: la vida renueva aquello que la mantiene viva.':'Autopoiesis: life renews what keeps it alive.']
  ]:mode==='end'?[
   [.75,7.75,es?'Tu encuentro termina. La red sigue su propio ciclo.':'Your encounter ends. The network continues its own cycle.']
@@ -1039,6 +1060,7 @@ renderer.xr.addEventListener('sessionend',()=>{
  enteringVR=false;
  forest.position.set(0,0,0);forest.rotation.set(0,0,0);
  subtitlePanel.visible=false;
+ obsidianSign.visible=obsidianHalo.visible=false;
  session=null;menuReady=false;menuPlaced=false;pinchHeld=false;landing.hidden=false;document.body.classList.remove('invr');enter.disabled=false;mode='menu';
 });
 exitVR.addEventListener('click',()=>session?.end());
@@ -1055,7 +1077,7 @@ renderer.setAnimationLoop((now,frame)=>{
    encounterMeasured=true;
    const ordered=frameIntervals.slice().sort((a,b)=>a-b);
    if(ordered.length)console.info('[Cosmo Fungi] Entrega de cuadros XR', {
-    revision:'autopoesis-bosque-r18.7', samples:ordered.length,
+    revision:'autopoesis-bosque-r18.8', samples:ordered.length,
     medianMs:ordered[Math.floor(ordered.length*.5)],
     p95Ms:ordered[Math.floor(ordered.length*.95)]
    });
@@ -1078,6 +1100,7 @@ renderer.setAnimationLoop((now,frame)=>{
   if(!menuPlaced && viewer){
     positionWorld(viewer);
     menuPlaced=true;
+    pulseByVisitor=false;
     mode='encounter';
     encounterStart=now;
     encounterMeasured=false;
@@ -1114,6 +1137,15 @@ renderer.setAnimationLoop((now,frame)=>{
      }
     }
    }
+  }
+  const showObsidianSign=mode==='obsidian'&&obsidian.visible&&Boolean(viewer);
+  obsidianSign.visible=obsidianHalo.visible=showObsidianSign;
+  if(showObsidianSign){
+   const p=viewer.transform.position;
+   obsidianSign.lookAt(signViewer.set(p.x,p.y,p.z));
+   const targeted=pointedHit?.object.userData.action==='advance';
+   obsidianHalo.scale.setScalar(targeted?1.22:1+.08*Math.sin(time*4));
+   obsidianHalo.material.opacity=targeted?.95:.56;
   }
   focusDot.visible=Boolean(pointedHit);
   if(focusDot.visible){
