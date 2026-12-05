@@ -112,7 +112,7 @@ canvas.webgl{touch-action:none}
   </div>
   <p id="status" role="status">Cargando la escena y el acceso a VR…</p>
   <div id="about" hidden>Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. La autopoiesis describe cómo un sistema vivo produce y renueva los componentes que sostienen su propia organización. Aquí la red es una metáfora de esa capacidad. Tu gesto puede adelantar un pulso; la red sigue su propio ritmo.</div>
-  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">autopoesis-dimension-r18.25</span></p>
+  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">autopoesis-dimension-r18.26</span></p>
  </div>
 </main>
 <nav id="previewControls" aria-label="Vista 360°" hidden>
@@ -981,27 +981,36 @@ function spiritPath(u,index,target){
 }
 for(let id=0;id<2;id++){
  const root=new THREE.Group(),color=id===0?0xf6a783:0x8dcbff;
- const smokeMeta=[];
+ const smokeMeta=[],signature=[];
+ const glyph=id===0?[[-.46,-.48],[-.46,.45],[0,-.04],[.46,.45],[.46,-.48]]:[[-.44,.43],[0,-.51],[.44,.43]];
  const dust=[],twists=[];
  for(let i=0;i<520;i++){
   const u=(i+.5)/520,a=i*2.399963;
   smokeMeta.push((i*251%521)/521,u);
+  const progress=(i%144)/144*(glyph.length-1),part=Math.floor(progress),v=progress-part;
+  const [ax,ay]=glyph[part],[bx,by]=glyph[part+1];
+  signature.push(THREE.MathUtils.lerp(ax,bx,v),THREE.MathUtils.lerp(ay,by,v),.07*Math.sin(i*2.39));
   const spread=.12+.41*Math.sin(u*Math.PI)**1.6;
   dust.push(Math.cos(a)*spread*(1+.18*Math.sin(a*3)),(u-.5)*1.45,Math.sin(a)*spread*.55);
  }
  const veil=new THREE.BufferGeometry();
  veil.setAttribute('position',new THREE.Float32BufferAttribute(dust,3));
  veil.setAttribute('aStory',new THREE.Float32BufferAttribute(smokeMeta,2));
+ veil.setAttribute('aSignature',new THREE.Float32BufferAttribute(signature,3));
  const smoke=new THREE.Points(veil,new THREE.ShaderMaterial({
-  uniforms:{uTime:smokeTime,uFade:{value:0},uHue:{value:new THREE.Color(color)},
+  uniforms:{uTime:smokeTime,uFade:{value:0},uSignature:{value:0},uDrift:{value:id===0?.79:1.24},uHue:{value:new THREE.Color(color)},
    uAccent:{value:new THREE.Color(id===0?0xd887c3:0x7ef2d7)}},
   transparent:true,depthWrite:false,
   vertexShader:`
-   uniform float uTime;attribute vec2 aStory;varying vec3 vPuff;
+   uniform float uTime,uSignature,uDrift;attribute vec2 aStory;attribute vec3 aSignature;varying vec3 vPuff;
    void main(){
     float n=aStory.x*6.2831;
-    float stream=uTime*.68+aStory.y*3.8;
+    float stream=uTime*.68*uDrift+aStory.y*3.8;
     vec3 p=position+vec3(.24*sin(stream+n)+.13*sin(stream*1.7),.20*cos(stream+n*2.),.26*cos(stream*.76+n));
+    p.x*=uDrift>.99?.68:1.34;
+    p.y*=uDrift>.99?1.24:.84;
+    float band=smoothstep(.35,.72,aStory.x)*uSignature;
+    p=mix(p,aSignature+.034*vec3(sin(n+stream),cos(n*2.+stream),0.),band);
     vec4 view=modelViewMatrix*vec4(p,1.);
     vPuff=vec3(aStory,length(view.xyz));
     gl_Position=projectionMatrix*view;
@@ -1012,6 +1021,7 @@ for(let id=0;id<2;id++){
    void main(){
     vec2 p=gl_PointCoord-.5;
     float fold=sin(p.x*13.+vPuff.x*12.+uTime*.52)*cos(p.y*16.-vPuff.y*8.);
+    fold+=.36*sin(length(p)*40.+vPuff.x*11.+uTime*.7);
     float edge=1.-smoothstep(.12,.50,length(p+vec2(fold*.064,fold*.028)));
     float veil=edge*edge*(.55+.45*sin(p.y*6.+vPuff.x*8.+uTime*.33));
     vec3 hue=mix(uHue,uAccent,smoothstep(.15,.91,vPuff.y+fold*.15));
@@ -1067,7 +1077,10 @@ function updateSkyEncounter(active,age,time){
   if(!showGuides)continue;
   const stage=guideAge/54;
   spiritPath(stage,i,spirit.root.position);
-  spirit.root.rotation.set(time*.26+i,time*(i?.25:-.35),.45*Math.sin(time*.54+i));
+  const glyphMoment=guideAge-(i===0?12:20);
+  const signature=smooth(glyphMoment,0,.8)*(1-smooth(glyphMoment,2.8,4.2));
+  spirit.root.rotation.set((time*.26+i)*(1-signature),time*(i?.25:-.35)*(1-signature),.45*Math.sin(time*.54+i)*(1-signature));
+  spirit.root.children[0].material.uniforms.uSignature.value=signature;
   const fade=smooth(guideAge,0,2)*(1-smooth(guideAge,54,59));
   spirit.root.children[0].material.uniforms.uFade.value=fade;
   spirit.root.children[1].material.opacity=.13*fade;
@@ -1872,10 +1885,15 @@ function addWristMinerals(){
    ctx.strokeStyle=selected?mineralColor:'#455D79';ctx.lineWidth=selected?6:3;ctx.stroke();
    ctx.beginPath();
    watchGlyphs[index].forEach(([x,y],i)=>{
-    if(i===0)ctx.moveTo(c+x*59,c-y*59);
-    else ctx.lineTo(c+x*59,c-y*59);
+    if(i===0)ctx.moveTo(c+x*45,c-19-y*45);
+    else ctx.lineTo(c+x*45,c-19-y*45);
    });
    ctx.lineWidth=7;ctx.strokeStyle=mineralColor;ctx.stroke();
+   ctx.font='600 24px system-ui';ctx.fillStyle='#f5f8f8';ctx.textAlign='center';ctx.textBaseline='middle';
+   const name=mineral.name[es?0:1];
+   if(index===4){
+    ctx.fillText(es?'Ojo de':'Tiger’s',c,c+30,140);ctx.fillText(es?'tigre':'eye',c,c+56,140);
+   }else ctx.fillText(name,c,c+43,154);
   }));
   marker.position.set(.161*Math.cos(angle),.161*Math.sin(angle),.012);
   marker.userData.action='chooseMineral';
@@ -1884,7 +1902,7 @@ function addWristMinerals(){
   menuRoot.add(marker);
   menuButtons.push(marker);
  });
- addLine(mineralName(),0,.041,.177,.048,105,'#FFF9EF');
+ addLine(mineralName(),0,.044,.215,.058,125,'#FFF9EF');
  addLine(minerals[mineralIndex].process[es?0:1],0,.002,.156,.035,94,'#C1EBE1');
  addButton('advance',es?'Entrar a la red':'Enter the network',0,-.061,.16,.048);
 }
@@ -1925,6 +1943,7 @@ function rebuildMenu(){
  const p=t();
  if(mixedReality){
   const es=lang.value==='es';
+  addLine(es?['Levanta una mano','y mira tu reflejo.']:['Raise a hand','and watch your reflection.'],1.14,.22,.58,.19,73,'#E5FFF8');
   if(portalOpenedAt!==null)addButton('returnPortal',es?'Volver a la red':'Return to the network',1.21,-.69,.55,.13);
   else addButton('exit',p.exit,1.21,-.69,.51,.13);
   return;
@@ -2061,55 +2080,55 @@ function paintSubtitle(phrase){
 // Adapted cue timing for the extended solo edition, from Guion y narración ES–EN.
 const narrationScript=[
  [
-  1,
-  5,
+  12,
+  16,
   "¿Qué hace que algo esté vivo?",
   "What makes something alive?"
  ],
  [
-  5,
-  8,
+  16,
+  20,
   "No es solo su forma.",
   "It is not only its form."
  ],
  [
-  15,
-  21,
+  20,
+  26,
   "Es una organización que se produce y se conserva.",
   "It is an organization that produces and sustains itself."
  ],
  [
-  21,
-  27,
+  26,
+  32,
   "Una red de procesos que hace posible su propia existencia.",
   "A network of processes making its own existence possible."
  ],
  [
-  28,
-  33,
+  38,
+  43,
   "En cada encuentro surgen otras posibilidades.",
   "Each encounter opens other possibilities."
  ],
  [
-  38,
   44,
+  49,
   "Lo vivo cambia sin dejar de ser sí mismo.",
   "The living changes while maintaining its organization."
  ],
  [
-  46,
-  52,
+  49,
+  54,
   "Conocer es también hacer surgir un mundo.",
   "Knowing is also bringing forth a world."
  ],
  [
   61,
-  68,
+  67,
   "Nuestras presencias entran en resonancia.",
   "Our presences enter into resonance."
  ],
  [
-  83,
+  84,
   90,
   "No somos el centro de este universo.",
   "We are not the center of this universe."
@@ -2132,9 +2151,7 @@ function updateSubtitles(viewer,elapsed){
  const age=mode==='obsidian'?elapsed-encounterDuration:mode==='fungi'?elapsed-fungiStart:mode==='end'?elapsed-closingStart:elapsed;
  const feedbackAge=firstWeaveAt===null?Infinity:(performance.now()-firstWeaveAt)/1000;
  const cues=mode==='encounter'?[
-  [0,2,es?'Mira alrededor.':'Look around.',true],
-  [7,14,es?'Antes de que llegaras, la red ya se estaba tejiendo.':'Before you arrived, the network was already weaving itself.'],
-  [16,23,es?'Escucha. Una señal te llama desde la izquierda.':'Listen. A signal is calling from your left.',true]
+  [0,1,es?'Mira alrededor.':'Look around.',true]
  ]:mode==='obsidian'?[
   [.35,6,es?'Levanta la muñeca izquierda para ver los cristales.':'Raise your left wrist to see the crystals.',true],
   [6,14,es?'Apunta con la derecha. Haz pinza o pulsa el gatillo.':'Aim with your right hand. Pinch or pull the trigger.',true],
@@ -2144,12 +2161,11 @@ function updateSubtitles(viewer,elapsed){
   [.55,6,pulseByVisitor
    ?es?'Entraste a la red. Activa el nodo marcado frente a ti.':'You entered the network. Activate the marked node in front of you.'
    :es?'El cristal emitió su propio pulso.':'The crystal released its own pulse.',true],
-  [8,15,firstWeaveAt===null?(es?'Apunta al nodo marcado. Haz pinza o pulsa el gatillo.':'Aim at the marked node. Pinch or pull the trigger.'):'',true],
-  [24,30,es?'Observa cómo el brote se une a la red.':'Watch how the bloom joins the network.'],
-  [31,41,es?'El mineral cambia el ritmo. Los nodos brotan por su cuenta.':'The mineral changes the rhythm. The nodes bloom on their own.'],
-  [50,59,es?'Cada brote se repliega. Sus filamentos vuelven a formar la red.':'Each bloom folds back. Its threads form the network again.'],
-  [64,77,portalCapable&&!hasReturned?(es?'Abre el portal. Mira cómo la red refleja tu presencia.':'Open the portal. See how the network reflects your presence.'):'',true],
-  [82,94,es?'Autopoiesis: la red se mantiene renovando sus propios filamentos.':'Autopoiesis: the network sustains itself by renewing its own threads.']
+  [6,12,firstWeaveAt===null?(es?'Apunta al nodo marcado. Haz pinza o pulsa el gatillo.':'Aim at the marked node. Pinch or pull the trigger.'):'',true],
+  [33,38,es?'Sigue las dos presencias de humo. Una sube, la otra baja.':'Follow the two smoke presences. One rises, the other falls.',true],
+  [55,61,es?'Mira arriba. Comienza la lluvia de meteoritos.':'Look up. The meteor shower is beginning.',true],
+  [68,78,portalCapable&&!hasReturned?(es?'Abre el portal. Mira cómo la red refleja tu presencia.':'Open the portal. See how the network reflects your presence.'):'',true],
+  [79,84,es?'Autopoiesis: la red se mantiene renovando sus propios filamentos.':'Autopoiesis: the network sustains itself by renewing its own threads.']
  ]:mode==='end'?[
   [10,19,es?'Tal vez sólo estamos recordando que siempre fuimos parte.':'Perhaps we are simply remembering we always belonged.'],
   [.75,9,hasReturned?(es?'No llegamos de afuera. Somos parte del universo que miramos.':'We belong to the universe we are looking at.'):(es?'La red sigue tejiéndose. Nosotros también somos seres del universo.':'The network keeps weaving. We too are beings of the universe.')]
@@ -2158,8 +2174,8 @@ function updateSubtitles(viewer,elapsed){
  const authoredCue=viewer&&subs.checked&&script.find(([start,end])=>age>=start&&age<end);
  const cue=authoredCue?[authoredCue[0],authoredCue[1],authoredCue[es?2:3]]:
   viewer&&cues.find(([start,end,,instruction])=>age>=start&&age<end&&(instruction||subs.checked));
- const feedback=viewer&&mode==='fungi'&&feedbackAge>=0&&feedbackAge<6;
- const phrase=mixedReality&&viewer?(es?'Levanta una mano y mira tu reflejo.':'Raise a hand and watch your reflection.'):feedback?(es?'Cambiaste un brote. Mira alrededor: otros se rehacen solos.':'You changed one bloom. Look around: others renew themselves.'):cue?cue[2]:'';
+ const feedback=viewer&&!authoredCue&&mode==='fungi'&&feedbackAge>=0&&feedbackAge<6;
+ const phrase=feedback?(es?'Cambiaste un brote. Mira alrededor: otros se rehacen solos.':'You changed one bloom. Look around: others renew themselves.'):cue?cue[2]:'';
  subtitlePanel.visible=Boolean(phrase);
  if(!phrase)return;
  if(phrase!==subtitlePhrase){
@@ -2230,7 +2246,7 @@ renderer.setAnimationLoop((now,frame)=>{
    encounterMeasured=true;
    const ordered=frameIntervals.slice().sort((a,b)=>a-b);
    if(ordered.length)console.info('[Cosmo Fungi] Entrega de cuadros XR', {
-    revision:'autopoesis-dimension-r18.25', samples:ordered.length,
+    revision:'autopoesis-dimension-r18.26', samples:ordered.length,
     medianMs:ordered[Math.floor(ordered.length*.5)],
     p95Ms:ordered[Math.floor(ordered.length*.95)]
    });
@@ -2359,7 +2375,7 @@ renderer.setAnimationLoop((now,frame)=>{
   }
   pinchHeld=anyPinching;
   if(mixedReality){
-   updateSubtitles(viewer,0);
+   subtitlePanel.visible=false;
    mrTarget.visible=menuPlaced&&!mrSeeded;
    mrTarget.scale.setScalar(1+.12*Math.sin(time*4));
   }else updateSubtitles(viewer,Math.max(0,(now-encounterStart)/1000));
