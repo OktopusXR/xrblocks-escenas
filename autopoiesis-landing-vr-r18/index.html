@@ -95,7 +95,7 @@ canvas.webgl{touch-action:none}
   <div class="eyebrow">OKTOPUS ART STUDIO</div>
   <h1>Autopoesis<span class="subtitle">Cosmo Fungi</span></h1>
   <p class="lede" id="tagline">Un universo que existe antes de nuestra mirada.</p>
-  <p id="journeyHint">Mira alrededor. Puedes activar un pulso con la mano. El recorrido también avanza solo.</p>
+  <p id="journeyHint">El bosque ya está vivo. Mira alrededor y, si quieres, entra en relación con su red.</p>
   <div class="options">
    <label><span id="langLabel">Idioma</span>
     <select id="lang"><option value="es">Español</option><option value="en">English</option></select>
@@ -112,7 +112,7 @@ canvas.webgl{touch-action:none}
   </div>
   <p id="status" role="status">Cargando la escena y el acceso a VR…</p>
   <div id="about" hidden>Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. La autopoiesis describe cómo un sistema vivo produce y renueva los componentes que sostienen su propia organización. Aquí la red es una metáfora de esa capacidad. Tu gesto puede adelantar un pulso; la red sigue su propio ritmo.</div>
-  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">autopoesis-bosque-r18.11</span></p>
+  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">autopoesis-bosque-r18.12</span></p>
  </div>
 </main>
 <nav id="previewControls" aria-label="Vista 360°" hidden>
@@ -125,7 +125,7 @@ async function initializeExperience(){
 const $=id=>document.getElementById(id);
 const enter=$('enter'),landing=$('landing'),status=$('status'),lang=$('lang'),subs=$('subs'),exitVR=$('exitVR');
 const copy={
- es:{tagline:'Un universo que existe antes de nuestra mirada.',enter:'ENTRAR A LA EXPERIENCIA',about:'SOBRE LA OBRA',lab:'LABORATORIO VR',language:'Idioma',subtitles:'Subtítulos',ready:'Listo para Meta Quest 3. Entra para ver el vestíbulo VR.',unsupported:'Este navegador no permite VR inmersiva. Prueba en Meta Quest Browser.',loading:'Preparando experiencia inmersiva…',aboutText:'Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. El visitante no crea este universo: entra en relación con él.',menuTitle:'COSMO FUNGI',menuSubtitle:'Un universo que existe antes de nuestra mirada.',explore:'EXPLORAR EL ENCUENTRO',languageVR:'IDIOMA: ',subsVR:'SUBTÍTULOS: ',exit:'SALIR DE VR',hint:'Acerca la mano al elemento · Selecciona con pinza o controlador',encounter:'Este mundo ya estaba aquí.',encounter2:'Su existencia no depende de nuestra mirada.',back:'VOLVER AL MENÚ'},
+ es:{tagline:'Un universo que existe antes de nuestra mirada.',enter:'ENTRAR A LA EXPERIENCIA',about:'SOBRE LA OBRA',lab:'LABORATORIO VR',language:'Idioma',subtitles:'Subtítulos',ready:'Listo para Meta Quest 3. Entra para ver el vestíbulo VR.',unsupported:'Este navegador no permite VR inmersiva. Prueba en Meta Quest Browser.',loading:'Preparando experiencia inmersiva…',aboutText:'Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. La red se teje, se deshace y se vuelve a formar con sus propios filamentos. Esa renovación es una metáfora de la autopoiesis de Maturana y Varela. Tu presencia puede cambiar una relación local. La vida del bosque continúa cuando te vas.',menuTitle:'COSMO FUNGI',menuSubtitle:'Un universo que existe antes de nuestra mirada.',explore:'EXPLORAR EL ENCUENTRO',languageVR:'IDIOMA: ',subsVR:'SUBTÍTULOS: ',exit:'SALIR DE VR',hint:'Acerca la mano al elemento · Selecciona con pinza o controlador',encounter:'Este mundo ya estaba aquí.',encounter2:'Su existencia no depende de nuestra mirada.',back:'VOLVER AL MENÚ'},
  en:{tagline:'A universe that exists before our gaze.',enter:'ENTER THE EXPERIENCE',about:'ABOUT THE WORK',lab:'VR LAB',language:'Language',subtitles:'Subtitles',ready:'Ready for Meta Quest 3. Enter the VR vestibule.',unsupported:'Immersive VR is not available here. Open in Meta Quest Browser.',loading:'Preparing immersive experience…',aboutText:'An immersive experience of speculative nature, inspired by the autopoiesis of Humberto Maturana and Francisco Varela. Autopoiesis describes how a living system produces and renews the components that sustain its own organization. The network represents that capacity. Your gesture can bring the pulse forward; the network follows its own rhythm.',menuTitle:'COSMO FUNGI',menuSubtitle:'A universe that exists before our gaze.',explore:'EXPLORE THE ENCOUNTER',languageVR:'LANGUAGE: ',subsVR:'SUBTITLES: ',exit:'EXIT VR',hint:'Approach the object with your hand · Select with a pinch or controller',encounter:'This world was already here.',encounter2:'Its existence does not depend on our gaze.',back:'BACK TO MENU'}
 };
 try{lang.value=sessionStorage.getItem('autoXR.language')||'es';subs.checked=sessionStorage.getItem('autoXR.subtitles')!=='false'}catch{}
@@ -147,13 +147,13 @@ let lastSelection=0,encounterStart=0,menuPlaced=false,pinchHeld=false,pulseByVis
 const enterMR=$('enterMR');
 let mixedReality=false,returningForMR=false,mrSupported=false,portalCapable=false;
 let portalOpenedAt=null;
-let hasWoven=false,hasReturned=false,portalOffered=false;
+let hasReturned=false,portalOffered=false;
 const portalDuration=12000;
 const setStatus=(message)=>{status.textContent=message;console.info('[Cosmo Fungi]',message)};
 function t(){return copy[lang.value]}
 function savePrefs(){try{sessionStorage.setItem('autoXR.language',lang.value);sessionStorage.setItem('autoXR.subtitles',String(subs.checked))}catch{}}
 function refreshDOM(){
- $('journeyHint').textContent=lang.value==='es'?'Mira alrededor. Puedes activar un pulso con la mano. El recorrido también avanza solo.':'Look around. You can trigger a pulse with your hand. The journey also advances on its own.';
+ $('journeyHint').textContent=lang.value==='es'?'El bosque ya está vivo. Mira alrededor y, si quieres, entra en relación con su red.':'The forest is already alive. Look around and, if you wish, interact with its network.';
  enterMR.textContent=lang.value==='es'?'REALIDAD MIXTA':'MIXED REALITY';
  $('tagline').textContent=t().tagline;enter.textContent=t().enter;$('aboutBtn').textContent=t().about;
  $('lab').textContent=t().lab;$('langLabel').textContent=t().language;$('subsLabel').textContent=t().subtitles;
@@ -354,6 +354,7 @@ class CosmoSound {
     this.chord(phrase%2?[-5,2,7]:[-12,0,7],.078);
     if(phrase===1)this.play(this.tone,.12,.83,0,.6);
    }else if(phase==='landing'&&phrase>0)this.chord([-12,0,7],.063);
+   else if(phase==='end'&&phrase>0)this.chord(phrase%2?[-12,-5,0]:[-12,0,7],.047);
   }
   if(t<this.nextGrain||!['landing','encounter','fungi'].includes(phase))return;
   const notes=[.75,1,1.125,1.25,1.5,1.6875,2];
@@ -853,7 +854,7 @@ function updateForest(time,phase,elapsed,release){
  const activeAge=Math.max(0,elapsed-release);
  const isGrowing=phase==='fungi'||phase==='end';
  const obsidianAmount=phase==='obsidian'?smooth(elapsed,encounterDuration,encounterDuration+1):Number(isGrowing);
- const decay=phase==='end'?1-.91*smooth(activeAge,fungiDuration,fungiDuration+8):1;
+ const decay=phase==='end'?1-.68*smooth(activeAge,fungiDuration,fungiDuration+12):1;
  const growth=isGrowing?smooth(activeAge,0,19):0;
  const waveAge=phase==='obsidian'?Math.max(0,elapsed-encounterDuration)*.55:activeAge;
  const travel=isGrowing?2.55+(waveAge<=11?waveAge:waveAge%11)*1.9:phase==='obsidian'?waveAge:-10;
@@ -950,6 +951,29 @@ const interactionNodes=[[-.90,-.58,-1.50],[1.36,-.38,-1.16],[.90,-.45,1.46]].map
 });
 const mrTarget=new THREE.Mesh(nodeShape,new THREE.MeshBasicMaterial({color:0xbafcf0,transparent:true,opacity:.9}));
 mrTarget.visible=false;scene.add(mrTarget);
+// Each colony renews in a different phase, without listening for input.
+const colonies=interactionNodes.map((node,index)=>{
+ const strands=new THREE.LineSegments(bloomGeometry,bloomMaterial.clone());
+ strands.material.color.setHex([0x81cbeb,0xc294e8,0x87e6cd][index]);
+ strands.position.copy(node.position);
+ strands.visible=false;
+ forest.add(strands);
+ return strands;
+});
+function renewColonies(time,phase,elapsed){
+ const alive=phase==='encounter'||phase==='obsidian'||phase==='fungi'||phase==='end';
+ for(const [index,colony] of colonies.entries()){
+  const age=((time+index*4.6)%14.4)/14.4;
+  const renewal=THREE.MathUtils.smoothstep(age,0,.27)*(1-THREE.MathUtils.smoothstep(age,.51,.98));
+  colony.visible=alive&&renewal>.02;
+  if(!colony.visible)continue;
+  const emergence=phase==='fungi'?THREE.MathUtils.smoothstep(elapsed-fungiStart,0,25):0;
+  const visibleLife=phase==='end'?.32:phase==='fungi'?.38+.58*emergence:.24;
+  colony.scale.setScalar(.24+renewal*.68);
+  colony.rotation.y=time*.12+index*2;
+  colony.material.opacity=visibleLife*renewal;
+ }
+}
 const actionPosition=new THREE.Vector3();
 function triggerBloom(point){
  if(!point)return;
@@ -1114,7 +1138,6 @@ function selectAction(action,target){
  if(action==='openPortal')openPortal(now);
  if(action==='returnPortal')closePortal(now);
  if(action==='weave'&&mode==='fungi'&&target){
-  hasWoven=true;
   target.userData.woven=true;
   target.getWorldPosition(actionPosition);
   triggerBloom(actionPosition);
@@ -1128,7 +1151,7 @@ function selectAction(action,target){
   session?.end().catch(error=>{returningForMR=false;console.warn(error);});
  }
  if(action==='explore'){
-  hasWoven=false;hasReturned=false;portalOffered=false;
+  hasReturned=false;portalOffered=false;
   for(const node of interactionNodes)node.userData.woven=false;
   pulseByVisitor=false;
   mode='encounter';encounterStart=performance.now();
@@ -1192,16 +1215,17 @@ function updateSubtitles(viewer,elapsed){
   [6,17.7,es?'Apunta y haz pinza o pulsa el gatillo. También puedes esperar.':'Point and pinch or pull the trigger. You can also wait.',true]
  ]:mode==='fungi'?[
   [.55,6,pulseByVisitor
-   ?es?'Tu gesto adelantó el pulso.':'Your gesture brought the pulse forward.'
+   ?es?'Tu gesto se encontró con un pulso que ya venía.':'Your gesture met a pulse already on its way.'
    :es?'El cristal emitió su propio pulso.':'The crystal released its own pulse.',true],
   [8,16,es?'Sigue la luz. Busca un nodo brillante.':'Follow the light. Look for a glowing node.',true],
   [17,29,es?'Haz pinza o pulsa el gatillo sobre un nodo para abrir un brote.':'Pinch or pull the trigger on a node to open a bloom.',true],
-  [31,41,hasWoven?(es?'El brote ya forma parte de la red.':'The bloom is now part of the network.'):(es?'Mira cómo los filamentos se vuelven a entrelazar.':'Watch the threads intertwine again.')],
+  [31,41,es?'Mira otros nodos. Algunos brotan por su cuenta.':'Look at the other nodes. Some bloom on their own.'],
   [49,59,es?'La red se rehace con sus propios filamentos.':'The network remakes itself from its own threads.'],
-  [64,77,portalCapable&&!hasReturned?(es?'Abre el portal y lleva un brote a tu espacio.':'Open the portal and bring a bloom into your room.'):'',true],
-  [82,94,es?'Eso es la autopoiesis: la vida renueva lo que la sostiene.':'That is autopoiesis: life renews what sustains it.']
+  [64,77,portalCapable&&!hasReturned?(es?'Abre el portal. La red encuentra otra forma de habitar.':'Open the portal. The network finds another way to inhabit space.'):'',true],
+  [82,94,es?'Autopoiesis. La red renueva lo que la sostiene.':'That is autopoiesis: life renews what sustains it.']
  ]:mode==='end'?[
-  [.75,9,hasReturned?(es?'Volviste con una huella. El bosque continúa.':'You returned with a trace. The forest continues.'):(es?'Tu encuentro termina. La red sigue su propio ciclo.':'Your encounter ends. The network continues its own cycle.')]
+  [10,19,es?'El bosque continúa. Puedes quedarte a escuchar.':'The forest continues. You can stay and listen.'],
+  [.75,9,hasReturned?(es?'Ahora eres parte del paisaje que estabas mirando.':'You are part of the landscape you were looking at.'):(es?'Cuando salgas, la red seguirá tejiéndose.':'When you leave, the network will keep weaving.')]
  ]:[];
  const cue=viewer&&cues.find(([start,end,,instruction])=>age>=start&&age<end&&(instruction||subs.checked));
  const phrase=cue?cue[2]:'';
@@ -1265,7 +1289,7 @@ renderer.setAnimationLoop((now,frame)=>{
    encounterMeasured=true;
    const ordered=frameIntervals.slice().sort((a,b)=>a-b);
    if(ordered.length)console.info('[Cosmo Fungi] Entrega de cuadros XR', {
-    revision:'autopoesis-bosque-r18.11', samples:ordered.length,
+    revision:'autopoesis-bosque-r18.12', samples:ordered.length,
     medianMs:ordered[Math.floor(ordered.length*.5)],
     p95Ms:ordered[Math.floor(ordered.length*.95)]
    });
@@ -1278,13 +1302,17 @@ renderer.setAnimationLoop((now,frame)=>{
   const next=storyPhase(storyTime);
   if(next!==mode){mode=next;rebuildMenu();}
  }
- if(isVR&&!mixedReality&&mode==='fungi'&&portalCapable&&!portalOffered&&storyTime-fungiStart>=(hasWoven?46:62)){
+ if(isVR&&!mixedReality&&mode==='fungi'&&portalCapable&&!portalOffered&&storyTime-fungiStart>=62){
   portalOffered=true;
   rebuildMenu();
  }
  const nowPhase=isVR?mode:previewPhase;
  forest.visible=!mixedReality;
- if(!mixedReality)updateForest(time,nowPhase,isVR?storyTime:previewElapsed,fungiStart);
+ if(!mixedReality){
+  const elapsed=isVR?storyTime:previewElapsed;
+  updateForest(time,nowPhase,elapsed,fungiStart);
+  renewColonies(time,nowPhase,elapsed);
+ }
  for(const [i,node] of interactionNodes.entries()){
   node.visible=isVR&&!mixedReality&&mode==='fungi';
   if(node.visible){
@@ -1304,7 +1332,7 @@ renderer.setAnimationLoop((now,frame)=>{
     positionWorld(viewer);
     menuPlaced=true;
     pulseByVisitor=false;
-    hasWoven=false;hasReturned=false;portalOffered=false;
+    hasReturned=false;portalOffered=false;
   for(const node of interactionNodes)node.userData.woven=false;
     mode=mixedReality?'menu':'encounter';
     if(mixedReality){
