@@ -112,7 +112,7 @@ canvas.webgl{touch-action:none}
   </div>
   <p id="status" role="status">Cargando la escena y el acceso a VR…</p>
   <div id="about" hidden>Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. La autopoiesis describe cómo un sistema vivo produce y renueva los componentes que sostienen su propia organización. Aquí la red es una metáfora de esa capacidad. Tu gesto puede adelantar un pulso; la red sigue su propio ritmo.</div>
-  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">autopoesis-dimension-r18.20</span></p>
+  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">autopoesis-dimension-r18.21</span></p>
  </div>
 </main>
 <nav id="previewControls" aria-label="Vista 360°" hidden>
@@ -1246,19 +1246,61 @@ function animateBloom(now){
 const mirrorRoot=new THREE.Group();
 mirrorRoot.visible=false;
 scene.add(mirrorRoot);
-const mirrorFace=new THREE.Mesh(new THREE.CircleGeometry(1,64),new THREE.MeshBasicMaterial({
- color:0x382458,transparent:true,opacity:.14,side:THREE.DoubleSide,depthWrite:false
+const glassClock={value:0};
+const glassTint={value:new THREE.Color(0xb5a3d6)};
+const mirrorFace=new THREE.Mesh(new THREE.CircleGeometry(1,96),new THREE.ShaderMaterial({
+ uniforms:{time:glassClock,tint:glassTint},transparent:true,depthWrite:false,side:THREE.DoubleSide,
+ vertexShader:`
+ varying vec2 panel;varying vec3 viewer;
+ void main(){
+  panel=position.xy;
+  vec4 view=modelViewMatrix*vec4(position,1.);
+  viewer=-view.xyz;
+  gl_Position=projectionMatrix*view;
+ }`,
+ fragmentShader:`
+ uniform float time;uniform vec3 tint;varying vec2 panel;varying vec3 viewer;
+ void main(){
+  vec3 eye=normalize(viewer);
+  float edge=smoothstep(.63,1.,length(panel));
+  float diagonal=panel.x*.78+panel.y*.42+eye.x*.53+eye.y*.30;
+  float silver=exp(-abs(diagonal+.40)*8.)*.55+exp(-abs(diagonal-.54)*21.)*.20;
+  float nacre=.5+.5*sin(panel.y*8.+panel.x*4.+eye.x*5.+sin(panel.y*9.+time*.16)*.7);
+  float filigree=pow(.5+.5*sin(panel.y*37.+sin(panel.x*12.)*1.2),10.)*.035;
+  vec3 base=mix(vec3(.037,.033,.085),tint,.18+.12*nacre);
+  vec3 light=mix(vec3(.60,.82,.85),vec3(.93,.86,1.),nacre);
+  gl_FragColor=vec4(base+light*(silver+edge*.16+filigree),.40+edge*.31+silver*.15);
+  #include <colorspace_fragment>
+ }`
 }));
 mirrorFace.scale.set(.57,.91,1);
 mirrorFace.renderOrder=2;
 mirrorRoot.add(mirrorFace);
-const mirrorRim=new THREE.Mesh(new THREE.RingGeometry(.978,1.016,64),new THREE.MeshBasicMaterial({
- color:0xc7a0f2,side:THREE.DoubleSide,transparent:true,opacity:.83,depthWrite:false
+
+// A raised nacre frame, with a luminous inlay on the inner edge.
+const mirrorBezel=new THREE.Mesh(new THREE.TorusGeometry(1,.035,10,100),new THREE.MeshStandardMaterial({
+ color:0x8882ac,emissive:0x69568a,emissiveIntensity:.59,metalness:.52,roughness:.29
+}));
+mirrorBezel.scale.set(.587,.926,.72);
+mirrorRoot.add(mirrorBezel);
+const rimGeometry=new THREE.RingGeometry(.973,1.006,96);
+const mirrorRim=new THREE.Mesh(rimGeometry,new THREE.MeshBasicMaterial({
+ color:0xd6e7f4,side:THREE.DoubleSide,transparent:true,opacity:.78,depthWrite:false
 }));
 mirrorRim.scale.copy(mirrorFace.scale);
-mirrorRim.position.z=.006;
+mirrorRim.position.z=.031;
 mirrorRim.renderOrder=3;
 mirrorRoot.add(mirrorRim);
+const haloPoints=[];
+for(let i=0;i<144;i++){
+ const t=i/144*Math.PI*2,r=1.045+.027*Math.sin(t*7);
+ haloPoints.push(new THREE.Vector3(Math.cos(t)*.60*r,Math.sin(t)*.94*r,.025+.017*Math.sin(t*5)));
+}
+const mirrorHalo=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(haloPoints),new THREE.LineBasicMaterial({
+ color:0xa4efe2,transparent:true,opacity:.56,depthWrite:false
+}));
+mirrorHalo.renderOrder=3;
+mirrorRoot.add(mirrorHalo);
 let mirrorPlaced=false;
 const mirrorForward=new THREE.Vector3(),mirrorStartHead=new THREE.Vector3();
 const mirrorPoseRotation=new THREE.Quaternion();
@@ -1266,23 +1308,31 @@ const mirrorJoints=[
  new THREE.Vector3(0,.57,.027), new THREE.Vector3(0,.32,.027),
  new THREE.Vector3(0,-.09,.027), new THREE.Vector3(-.35,.07,.027),
  new THREE.Vector3(.35,.07,.027), new THREE.Vector3(-.15,-.67,.027),
- new THREE.Vector3(.15,-.67,.027)
+ new THREE.Vector3(.15,-.67,.027),new THREE.Vector3(-.23,.20,.04),new THREE.Vector3(.23,.20,.04)
 ];
 const mirrorUniforms={joints:{value:mirrorJoints},time:{value:0},wake:{value:0},color:{value:new THREE.Color(0xd6baff)}};
-const figureParts=[[0,0],[0,1],[1,2],[1,3],[1,4],[2,5],[2,6]];
+const figureParts=[[0,0],[0,1],[1,2],[1,7],[7,3],[1,8],[8,4],[2,5],[2,6]];
 const figureShape=`
-uniform vec3 joints[7];uniform float time,wake;
+uniform vec3 joints[9];uniform float time,wake;
 vec3 figurePoint(vec4 data){
  float u=data.z,angle=data.w;
- float radius=data.x==data.y?.093:data.x==1.&&data.y==2.?.135:.047;
+ bool crown=data.x==data.y;
+ bool torso=data.x==1.&&data.y==2.;
+ float radius=crown?.107:torso?mix(.19,.086,u):mix(.065,.031,u);
  vec3 base=mix(joints[int(data.x)],joints[int(data.y)],u);
- float breath=1.+.12*sin(time*1.7+u*8.+angle);
- return base+radius*breath*vec3(cos(angle),sin(angle)*.75,cos(angle+time*.91)*.32);
+ float breath=1.+.17*sin(time*1.28+u*8.+angle);
+ if(crown){
+  float arc=angle+u*6.283;
+  return base+radius*breath*vec3(cos(arc)*(1.-.31*u),sin(arc)*1.22,.37*sin(angle*2.+u*5.));
+ }
+ vec3 span=joints[int(data.y)]-joints[int(data.x)];
+ vec2 normal=normalize(vec2(-span.y,span.x)+vec2(.0001));
+ return base+radius*breath*vec3(normal*cos(angle),sin(angle)*.59);
 }
 `;
 const cloudShape=[],cloudAttributes=[];
 for(const [start,end] of figureParts){
- const count=start===end?180:start===1&&end===2?240:96;
+ const count=start===end?260:start===1&&end===2?355:128;
  for(let i=0;i<count;i++){
   const u=(i+.5)/count,phase=i*2.399963;
   cloudShape.push(0,0,0);
@@ -1301,7 +1351,7 @@ const mirrorFlock=new THREE.Points(figureCloud,new THREE.ShaderMaterial({
   vec4 data=aBody;data.w+=time*(.45+.23*sin(data.z*8.));
   vec3 p=figurePoint(data);
   p+=.018*vec3(sin(time*2.4+data.w),cos(time+data.w*1.2),sin(time+data.w));
-  vBeat=.52+.48*sin(aBody.w*.23+time*2.1);
+  vBeat=.55+.45*sin(aBody.w*.23+time*1.85-aBody.z*9.);
   vec4 view=modelViewMatrix*vec4(p,1.);
   gl_Position=projectionMatrix*view;
   gl_PointSize=clamp(7./max(1.,-view.z),1.,4.5);
@@ -1310,7 +1360,7 @@ const mirrorFlock=new THREE.Points(figureCloud,new THREE.ShaderMaterial({
  uniform vec3 color;uniform float wake;varying float vBeat;
  void main(){
   float soft=1.-smoothstep(.10,.49,length(gl_PointCoord-.5));
-  gl_FragColor=vec4(mix(color,vec3(.8,1.,.97),vBeat),wake*soft*(.2+.8*vBeat));
+  gl_FragColor=vec4(mix(color,vec3(.85,1.,.97),vBeat),wake*soft*(.27+.72*vBeat));
   #include <colorspace_fragment>
  }`
 }));
@@ -1319,7 +1369,7 @@ mirrorRoot.add(mirrorFlock);
 const figureRibbon=new THREE.BufferGeometry();
 const stripPositions=[],stripData=[],stripSides=[],stripFaces=[];
 for(const [start,end] of figureParts.slice(2)){
- for(let strand=0;strand<3;strand++){
+ for(let strand=0;strand<5;strand++){
   const base=stripPositions.length/3;
   for(let i=0;i<=24;i++){
    const u=i/24;
@@ -1347,7 +1397,9 @@ const mirrorRibbons=new THREE.Mesh(figureRibbon,new THREE.ShaderMaterial({
  void main(){
   vec4 data=aBody;data.w+=time*.72;
   vec3 p=figurePoint(data);
-  p.x+=aSide*(.008+.017*sin(data.z*3.14159));
+  vec3 span=joints[int(data.y)]-joints[int(data.x)];
+  vec2 normal=normalize(vec2(-span.y,span.x)+vec2(.0001));
+  p.xy+=normal*aSide*(.006+.019*sin(data.z*3.14159));
   vRibbon=vec2(aSide,data.z);
   gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
  }`,
@@ -1375,12 +1427,15 @@ function animateMirror(viewer,frame,reference,sources,time,dt){
   mirrorRoot.position.y-=.26;
   mirrorRoot.lookAt(mirrorHead.copy(mirrorStartHead).setY(mirrorRoot.position.y));
   mirrorUniforms.color.value.setHex(minerals[mineralIndex].light);
+  glassTint.value.copy(mirrorUniforms.color.value);
   mirrorUniforms.wake.value=0;
   mirrorPlaced=true;
   if(soundtrack.enabled&&soundtrack.ctx?.state==='running')soundtrack.chord([0,7,14,19],.076);
  }
  mirrorRoot.visible=true;
  mirrorUniforms.time.value=time;
+ glassClock.value=time;
+ mirrorHalo.material.opacity=.42+.15*Math.sin(time*1.45);
  mirrorUniforms.wake.value=THREE.MathUtils.damp(mirrorUniforms.wake.value,1,4,dt);
  const p=viewer.transform.position;
  mirrorRoot.worldToLocal(mirrorHead.set(p.x,p.y,p.z));
@@ -1401,6 +1456,9 @@ function animateMirror(viewer,frame,reference,sources,time,dt){
   }
   mirrorJoints[j].x=THREE.MathUtils.damp(mirrorJoints[j].x,x,10,dt);
   mirrorJoints[j].y=THREE.MathUtils.damp(mirrorJoints[j].y,y,10,dt);
+  mirrorJoints[j===3?7:8].copy(mirrorJoints[1]).lerp(mirrorJoints[j],.54);
+  mirrorJoints[j===3?7:8].x+=sign*.066;
+  mirrorJoints[j===3?7:8].y-=.055;
  }
 }
 function applyXRRay(frame,source,reference){
@@ -1865,7 +1923,7 @@ renderer.setAnimationLoop((now,frame)=>{
    encounterMeasured=true;
    const ordered=frameIntervals.slice().sort((a,b)=>a-b);
    if(ordered.length)console.info('[Cosmo Fungi] Entrega de cuadros XR', {
-    revision:'autopoesis-dimension-r18.20', samples:ordered.length,
+    revision:'autopoesis-dimension-r18.21', samples:ordered.length,
     medianMs:ordered[Math.floor(ordered.length*.5)],
     p95Ms:ordered[Math.floor(ordered.length*.95)]
    });
