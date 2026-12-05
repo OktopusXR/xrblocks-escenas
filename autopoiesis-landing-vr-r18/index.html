@@ -112,7 +112,7 @@ canvas.webgl{touch-action:none}
   </div>
   <p id="status" role="status">Cargando la escena y el acceso a VR…</p>
   <div id="about" hidden>Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. La autopoiesis describe cómo un sistema vivo produce y renueva los componentes que sostienen su propia organización. Aquí la red es una metáfora de esa capacidad. Tu gesto puede adelantar un pulso; la red sigue su propio ritmo.</div>
-  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">autopoesis-dimension-r18.19</span></p>
+  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">autopoesis-dimension-r18.20</span></p>
  </div>
 </main>
 <nav id="previewControls" aria-label="Vista 360°" hidden>
@@ -148,7 +148,7 @@ const enterMR=$('enterMR');
 let mixedReality=false,returningForMR=false,mrSupported=false,portalCapable=false;
 let portalOpenedAt=null;
 let hasReturned=false,portalOffered=false;
-const portalDuration=12000;
+const portalDuration=20000;
 const setStatus=(message)=>{status.textContent=message;console.info('[Cosmo Fungi]',message)};
 function t(){return copy[lang.value]}
 function savePrefs(){try{sessionStorage.setItem('autoXR.language',lang.value);sessionStorage.setItem('autoXR.subtitles',String(subs.checked))}catch{}}
@@ -1244,15 +1244,12 @@ function animateBloom(now){
 }
 // In this mirror, tracked motion is projected onto a shared, nonhuman body.
 const mirrorRoot=new THREE.Group();
-mirrorRoot.position.set(.67,-.20,-2.03);
-mirrorRoot.rotation.y=-.27;
 mirrorRoot.visible=false;
-forest.add(mirrorRoot);
+scene.add(mirrorRoot);
 const mirrorFace=new THREE.Mesh(new THREE.CircleGeometry(1,64),new THREE.MeshBasicMaterial({
- color:0x160f2e,transparent:true,opacity:.88,side:THREE.DoubleSide,depthWrite:false
+ color:0x382458,transparent:true,opacity:.14,side:THREE.DoubleSide,depthWrite:false
 }));
 mirrorFace.scale.set(.57,.91,1);
-mirrorFace.userData.action='mirror';
 mirrorFace.renderOrder=2;
 mirrorRoot.add(mirrorFace);
 const mirrorRim=new THREE.Mesh(new THREE.RingGeometry(.978,1.016,64),new THREE.MeshBasicMaterial({
@@ -1262,7 +1259,9 @@ mirrorRim.scale.copy(mirrorFace.scale);
 mirrorRim.position.z=.006;
 mirrorRim.renderOrder=3;
 mirrorRoot.add(mirrorRim);
-let mirrorOffered=false,mirrorSeen=false;
+let mirrorPlaced=false;
+const mirrorForward=new THREE.Vector3(),mirrorStartHead=new THREE.Vector3();
+const mirrorPoseRotation=new THREE.Quaternion();
 const mirrorJoints=[
  new THREE.Vector3(0,.57,.027), new THREE.Vector3(0,.32,.027),
  new THREE.Vector3(0,-.09,.027), new THREE.Vector3(-.35,.07,.027),
@@ -1364,13 +1363,31 @@ mirrorRibbons.frustumCulled=false;mirrorRibbons.renderOrder=4;
 mirrorRoot.add(mirrorRibbons);
 const mirrorHead=new THREE.Vector3(),mirrorHand=new THREE.Vector3();
 function animateMirror(viewer,frame,reference,sources,time,dt){
- if(!mirrorRoot.visible||!viewer)return;
+ if(!mixedReality||!viewer){mirrorRoot.visible=false;mirrorPlaced=false;return;}
+ const head=viewer.transform;
+ if(!mirrorPlaced){
+  mirrorStartHead.set(head.position.x,head.position.y,head.position.z);
+  const q=head.orientation;
+  mirrorForward.set(0,0,-1).applyQuaternion(mirrorPoseRotation.set(q.x,q.y,q.z,q.w));
+  mirrorForward.y=0;
+  if(mirrorForward.lengthSq()<.02)mirrorForward.set(0,0,-1);
+  mirrorRoot.position.copy(mirrorStartHead).addScaledVector(mirrorForward.normalize(),1.58);
+  mirrorRoot.position.y-=.26;
+  mirrorRoot.lookAt(mirrorHead.copy(mirrorStartHead).setY(mirrorRoot.position.y));
+  mirrorUniforms.color.value.setHex(minerals[mineralIndex].light);
+  mirrorUniforms.wake.value=0;
+  mirrorPlaced=true;
+  if(soundtrack.enabled&&soundtrack.ctx?.state==='running')soundtrack.chord([0,7,14,19],.076);
+ }
+ mirrorRoot.visible=true;
  mirrorUniforms.time.value=time;
- mirrorUniforms.wake.value=THREE.MathUtils.damp(mirrorUniforms.wake.value,mirrorSeen?1:.10,4,dt);
+ mirrorUniforms.wake.value=THREE.MathUtils.damp(mirrorUniforms.wake.value,1,4,dt);
  const p=viewer.transform.position;
  mirrorRoot.worldToLocal(mirrorHead.set(p.x,p.y,p.z));
  mirrorJoints[0].x=THREE.MathUtils.damp(mirrorJoints[0].x,THREE.MathUtils.clamp(mirrorHead.x*.21,-.20,.20),8,dt);
+ mirrorJoints[0].y=THREE.MathUtils.damp(mirrorJoints[0].y,.57+THREE.MathUtils.clamp((p.y-mirrorStartHead.y)*.66,-.19,.12),8,dt);
  mirrorJoints[1].x=mirrorJoints[0].x*.62;
+ mirrorJoints[1].y=.32+(mirrorJoints[0].y-.57)*.39;
  for(const [j,side,sign] of [[3,'left',-1],[4,'right',1]]){
   const source=sources.find(item=>item.handedness===side);
   const wrist=source?.hand?.get('wrist');
@@ -1403,7 +1420,7 @@ function fireFromRay(hit){
 function rayHit(){
  menuRoot.updateMatrixWorld(true);
  raycaster.set(pointerOrigin,pointerDirection);
- const targets=mixedReality?menuButtons:mode==='fungi'?[...menuButtons,...interactionNodes,...(mirrorRoot.visible?[mirrorFace]:[])]:menuButtons;
+ const targets=mixedReality?menuButtons:mode==='fungi'?[...menuButtons,...interactionNodes]:menuButtons;
  return raycaster.intersectObjects(targets,false)[0];
 }
 function acceptXRSource(source){
@@ -1624,7 +1641,7 @@ function rebuildMenu(){
  const p=t();
  if(mixedReality){
   const es=lang.value==='es';
-  addLine(mrSeeded?(es?'La red ya está creciendo aquí':'The network is growing here'):(es?'Apunta y haz pinza o pulsa el gatillo':'Point and pinch or pull the trigger'),0,.24,1.34,.15,58);
+  addLine(es?'Levanta una mano y mira tu reflejo':'Raise a hand and watch your reflection',0,.24,1.34,.15,58);
   if(portalOpenedAt!==null)addButton('returnPortal',es?'Volver a la red':'Return to the network',0,-.68,.78,.15);
   else addButton('exit',p.exit,0,-.86,.53,.13);
   return;
@@ -1643,7 +1660,6 @@ function rebuildMenu(){
    addWristMinerals();
    return;
   }
-  if(mode==='fungi'&&mirrorOffered&&!mirrorSeen)addButton('mirror',lang.value==='es'?'Mirar el reflejo':'See your reflection',0,-.44,.68,.135);
   if(mode==='fungi'&&portalOffered&&!hasReturned)addButton('openPortal',lang.value==='es'?'Abrir portal a tu espacio':'Open a portal to your room',0,-.66,.95,.15);
   if(mode==='end'){
    addButton('explore',lang.value==='es'?'Reiniciar':'Restart',-.31,-.59,.52,.15);
@@ -1671,6 +1687,7 @@ function closePortal(now){
  hasReturned=true;
  portalOpenedAt=null;
  mixedReality=false;
+ mirrorRoot.visible=false;mirrorPlaced=false;
  scene.background=originalBackground;
  forest.visible=true;
  mrTarget.visible=false;
@@ -1685,12 +1702,7 @@ function selectAction(action,target){
   triggerBloom(obsidian.getWorldPosition(actionPosition),'preview');
   rebuildMenu();
  }
- if(action==='mirror'&&mirrorOffered&&!mirrorSeen){
-  mirrorSeen=true;
-  mirrorUniforms.color.value.setHex(minerals[mineralIndex].light);
-  if(soundtrack.enabled&&soundtrack.ctx?.state==='running')soundtrack.chord([0,7,14,19],.077);
-  rebuildMenu();
- }
+
  if(action==='openPortal')openPortal(now);
  if(action==='returnPortal')closePortal(now);
  if(action==='weave'&&mode==='fungi'&&target){
@@ -1707,7 +1719,7 @@ function selectAction(action,target){
   session?.end().catch(error=>{returningForMR=false;console.warn(error);});
  }
  if(action==='explore'){
-  hasReturned=false;portalOffered=false;mirrorOffered=false;mirrorSeen=false;mirrorUniforms.wake.value=0;
+  hasReturned=false;portalOffered=false;mirrorPlaced=false;mirrorRoot.visible=false;mirrorUniforms.wake.value=0;
   chooseMineral(0);
   for(const node of interactionNodes)node.userData.woven=false;
   pulseByVisitor=false;
@@ -1779,9 +1791,8 @@ function updateSubtitles(viewer,elapsed){
   [8,16,es?'Sigue la luz. Busca un nodo brillante.':'Follow the light. Look for a glowing node.',true],
   [17,29,es?'Haz pinza o pulsa el gatillo sobre un nodo para abrir un brote.':'Pinch or pull the trigger on a node to open a bloom.',true],
   [31,41,es?'El mineral cambia el ritmo. Los nodos brotan por su cuenta.':'The mineral changes the rhythm. The nodes bloom on their own.'],
-  [44,49,es?'Hay un reflejo a tu derecha. Actívalo y levanta una mano.':'There is a reflection to your right. Activate it and raise a hand.',true],
   [50,59,es?'Cada brote se repliega. Sus filamentos vuelven a formar la red.':'Each bloom folds back. Its threads form the network again.'],
-  [64,77,portalCapable&&!hasReturned?(es?'Abre el portal. La red encuentra otra forma de habitar.':'Open the portal. The network finds another way to inhabit space.'):'',true],
+  [64,77,portalCapable&&!hasReturned?(es?'Abre el portal. Mira cómo la red refleja tu presencia.':'Open the portal. See how the network reflects your presence.'):'',true],
   [82,94,es?'Autopoiesis. La red produce y renueva lo que la sostiene.':'Autopoiesis. The network produces and renews what sustains it.']
  ]:mode==='end'?[
   [10,19,es?'Tal vez sólo estamos recordando que siempre fuimos parte.':'Perhaps we are simply remembering we always belonged.'],
@@ -1829,6 +1840,7 @@ renderer.xr.addEventListener('sessionend',()=>{
  enteringVR=false;
  forest.position.set(0,0,0);forest.rotation.set(0,0,0);
  scene.background=originalBackground;forest.visible=true;mixedReality=false;mrTarget.visible=false;
+ mirrorRoot.visible=false;mirrorPlaced=false;
  portalCapable=false;portalOpenedAt=null;
  activeBloom.visible=false;bloomStarted=-Infinity;
  subtitlePanel.visible=false;
@@ -1853,7 +1865,7 @@ renderer.setAnimationLoop((now,frame)=>{
    encounterMeasured=true;
    const ordered=frameIntervals.slice().sort((a,b)=>a-b);
    if(ordered.length)console.info('[Cosmo Fungi] Entrega de cuadros XR', {
-    revision:'autopoesis-dimension-r18.19', samples:ordered.length,
+    revision:'autopoesis-dimension-r18.20', samples:ordered.length,
     medianMs:ordered[Math.floor(ordered.length*.5)],
     p95Ms:ordered[Math.floor(ordered.length*.95)]
    });
@@ -1866,8 +1878,6 @@ renderer.setAnimationLoop((now,frame)=>{
   const next=storyPhase(storyTime);
   if(next!==mode){mode=next;rebuildMenu();}
  }
- if(isVR&&!mixedReality&&mode==='fungi'&&!mirrorOffered&&storyTime-fungiStart>=42){mirrorOffered=true;rebuildMenu();}
- mirrorRoot.visible=isVR&&!mixedReality&&mode==='fungi'&&mirrorOffered;
  if(isVR&&!mixedReality&&mode==='fungi'&&portalCapable&&!portalOffered&&storyTime-fungiStart>=62){
   portalOffered=true;
   rebuildMenu();
@@ -1898,7 +1908,7 @@ renderer.setAnimationLoop((now,frame)=>{
     positionWorld(viewer);
     menuPlaced=true;
     pulseByVisitor=false;
-    hasReturned=false;portalOffered=false;mirrorOffered=false;mirrorSeen=false;mirrorUniforms.wake.value=0;
+    hasReturned=false;portalOffered=false;mirrorPlaced=false;mirrorRoot.visible=false;mirrorUniforms.wake.value=0;
   chooseMineral(0);
   for(const node of interactionNodes)node.userData.woven=false;
     mode=mixedReality?'menu':'encounter';
