@@ -112,7 +112,7 @@ canvas.webgl{touch-action:none}
   </div>
   <p id="status" role="status">Cargando la escena y el acceso a VR…</p>
   <div id="about" hidden>Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. La autopoiesis describe cómo un sistema vivo produce y renueva los componentes que sostienen su propia organización. Aquí la red es una metáfora de esa capacidad. Tu gesto puede adelantar un pulso; la red sigue su propio ritmo.</div>
-  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">autopoesis-dimension-r18.18</span></p>
+  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">autopoesis-dimension-r18.19</span></p>
  </div>
 </main>
 <nav id="previewControls" aria-label="Vista 360°" hidden>
@@ -986,6 +986,51 @@ const focusDot=new THREE.Mesh(
 focusDot.visible=false;
 focusDot.renderOrder=6;
 scene.add(focusDot);
+const watchBeamGeometry=new THREE.BufferGeometry();
+const watchBeamPositions=new THREE.Float32BufferAttribute(new Float32Array(6),3);
+watchBeamGeometry.setAttribute('position',watchBeamPositions);
+const watchBeam=new THREE.Line(watchBeamGeometry,new THREE.LineBasicMaterial({
+ color:0xb7f9e7,transparent:true,opacity:.56,depthWrite:false,depthTest:false
+}));
+watchBeam.frustumCulled=false;
+watchBeam.renderOrder=9;
+watchBeam.visible=false;
+scene.add(watchBeam);
+let watchHint=null,watchHintText='';
+function showWatchAim(hit,frame,reference,sources){
+ watchBeam.visible=false;
+ if(mode!=='obsidian'||mixedReality||!hit)return clearWatchHint();
+ const right=sources.find(source=>source.handedness==='right');
+ if(right&&frame&&reference){
+  const tip=right.hand?.get('index-finger-tip');
+  const pose=tip?frame.getJointPose(tip,reference):right.targetRaySpace?frame.getPose(right.targetRaySpace,reference):null;
+  if(pose){
+   const {x,y,z}=pose.transform.position;
+   watchBeamPositions.setXYZ(0,x,y,z);
+   watchBeamPositions.setXYZ(1,hit.point.x,hit.point.y,hit.point.z);
+   watchBeamPositions.needsUpdate=true;
+   watchBeam.visible=true;
+  }
+ }
+ const choice=hit.object.userData.mineral;
+ const label=Number.isInteger(choice)?minerals[choice].name[lang.value==='es'?0:1]:
+  lang.value==='es'?'Resonar':'Resonate';
+ if(label===watchHintText)return;
+ clearWatchHint();
+ watchHint=textPanel(label,.234,.054,91,'#D8FCF0','#253548');
+ watchHint.position.set(0,-.259,.011);
+ watchHint.renderOrder=6;
+ menuRoot.add(watchHint);
+ watchHintText=label;
+}
+function clearWatchHint(){
+ if(!watchHint)return;
+ menuRoot.remove(watchHint);
+ watchHint.geometry.dispose();
+ watchHint.material.map.dispose();
+ watchHint.material.dispose();
+ watchHint=null;watchHintText='';
+}
 const fingers=[
  ['thumb-metacarpal','thumb-phalanx-proximal','thumb-phalanx-distal','thumb-tip'],
  ...['index','middle','ring','pinky'].map(name=>['metacarpal','phalanx-proximal','phalanx-intermediate','phalanx-distal','tip'].map(joint=>`${name}-finger-${joint}`))
@@ -1428,6 +1473,7 @@ function chooseMineral(index,preview=false){
  }
 }
 function clearMenu(){
+ clearWatchHint();
  for(const o of [...menuRoot.children]){
   o.traverse(n=>{if(n.geometry&&n.material){n.geometry.dispose();n.material.map?.dispose();n.material.dispose();}});
   menuRoot.remove(o);
@@ -1723,9 +1769,9 @@ function updateSubtitles(viewer,elapsed){
   [16,23,es?'Escucha. Una señal te llama desde la izquierda.':'Listen. A signal is calling from your left.',true]
  ]:mode==='obsidian'?[
   [.35,6,es?'Levanta la muñeca izquierda para ver los cristales.':'Raise your left wrist to see the crystals.',true],
-  [6,13,es?'Izquierda: pinza con índice o mueve el joystick para elegir.':'Left hand: pinch with index or move the stick to choose.',true],
-  [13,21,es?'Pinza con dedo medio o usa el gatillo izquierdo para resonar.':'Pinch with middle finger or use the left trigger to resonate.',true],
-  [22,31,es?'Elige Resonar cuando quieras entrar en relación con la red.':'Choose Resonate when you want to meet the network.',true]
+  [6,14,es?'Apunta con la derecha. Haz pinza o pulsa el gatillo.':'Aim with your right hand. Pinch or pull the trigger.',true],
+  [14,22,es?'También puedes girar el selector con el joystick izquierdo.':'You can also browse with the left thumbstick.',true],
+  [23,32,es?'Elige Resonar cuando quieras entrar en relación con la red.':'Choose Resonate when you want to meet the network.',true]
  ]:mode==='fungi'?[
   [.55,6,pulseByVisitor
    ?es?'Tu gesto se encontró con un pulso que ya venía.':'Your gesture met a pulse already on its way.'
@@ -1807,7 +1853,7 @@ renderer.setAnimationLoop((now,frame)=>{
    encounterMeasured=true;
    const ordered=frameIntervals.slice().sort((a,b)=>a-b);
    if(ordered.length)console.info('[Cosmo Fungi] Entrega de cuadros XR', {
-    revision:'autopoesis-dimension-r18.18', samples:ordered.length,
+    revision:'autopoesis-dimension-r18.19', samples:ordered.length,
     medianMs:ordered[Math.floor(ordered.length*.5)],
     p95Ms:ordered[Math.floor(ordered.length*.95)]
    });
@@ -1844,7 +1890,7 @@ renderer.setAnimationLoop((now,frame)=>{
  }
  animateBloom(now);
  menuRoot.visible=isVR&&menuPlaced;
- if(!isVR)focusDot.visible=false;
+ if(!isVR){focusDot.visible=false;watchBeam.visible=false;}
  if(isVR){
   const reference=renderer.xr.getReferenceSpace(),sources=Array.from(session?.inputSources||[]);
   const viewer=frame&&reference?frame.getViewerPose(reference):null;
@@ -1917,6 +1963,7 @@ renderer.setAnimationLoop((now,frame)=>{
    obsidianHalo.scale.setScalar(targeted?1.22:1+.08*Math.sin(time*4));
    obsidianHalo.material.opacity=targeted?.95:.56;
   }
+  showWatchAim(pointedHit,frame,reference,sources);
   focusDot.visible=Boolean(pointedHit);
   if(focusDot.visible){
    focusDot.position.copy(pointedHit.point);
