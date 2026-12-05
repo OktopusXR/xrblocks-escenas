@@ -112,7 +112,7 @@ canvas.webgl{touch-action:none}
   </div>
   <p id="status" role="status">Cargando la escena y el acceso a VR…</p>
   <div id="about" hidden>Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. La autopoiesis describe cómo un sistema vivo produce y renueva los componentes que sostienen su propia organización. Aquí la red es una metáfora de esa capacidad. Tu gesto puede adelantar un pulso; la red sigue su propio ritmo.</div>
-  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">autopoesis-dimension-r18.24</span></p>
+  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">autopoesis-dimension-r18.25</span></p>
  </div>
 </main>
 <nav id="previewControls" aria-label="Vista 360°" hidden>
@@ -971,6 +971,7 @@ forest.add(ribbons);
 
 // Two distinct presences trace a crossed orbit through the whole volume.
 const spirits=[];
+const smokeTime={value:0};
 const spiritPathScratch=new THREE.Vector3();
 function spiritPath(u,index,target){
  const turn=u*Math.PI*2;
@@ -979,18 +980,47 @@ function spiritPath(u,index,target){
  return target.set(Math.sin(a)*r,1.64*Math.sin(turn*1.25+index*2)-.15,-Math.cos(a)*r);
 }
 for(let id=0;id<2;id++){
- const root=new THREE.Group(),color=id===0?0xdba67f:0xa7c8ec;
+ const root=new THREE.Group(),color=id===0?0xf6a783:0x8dcbff;
+ const smokeMeta=[];
  const dust=[],twists=[];
- for(let i=0;i<368;i++){
-  const u=(i+.5)/368,a=i*2.399963;
+ for(let i=0;i<520;i++){
+  const u=(i+.5)/520,a=i*2.399963;
+  smokeMeta.push((i*251%521)/521,u);
   const spread=.12+.41*Math.sin(u*Math.PI)**1.6;
   dust.push(Math.cos(a)*spread*(1+.18*Math.sin(a*3)),(u-.5)*1.45,Math.sin(a)*spread*.55);
  }
  const veil=new THREE.BufferGeometry();
  veil.setAttribute('position',new THREE.Float32BufferAttribute(dust,3));
- root.add(new THREE.Points(veil,new THREE.PointsMaterial({
-  color,size:.027,transparent:true,opacity:.68,blending:THREE.AdditiveBlending,depthWrite:false
- })));
+ veil.setAttribute('aStory',new THREE.Float32BufferAttribute(smokeMeta,2));
+ const smoke=new THREE.Points(veil,new THREE.ShaderMaterial({
+  uniforms:{uTime:smokeTime,uFade:{value:0},uHue:{value:new THREE.Color(color)},
+   uAccent:{value:new THREE.Color(id===0?0xd887c3:0x7ef2d7)}},
+  transparent:true,depthWrite:false,
+  vertexShader:`
+   uniform float uTime;attribute vec2 aStory;varying vec3 vPuff;
+   void main(){
+    float n=aStory.x*6.2831;
+    float stream=uTime*.68+aStory.y*3.8;
+    vec3 p=position+vec3(.24*sin(stream+n)+.13*sin(stream*1.7),.20*cos(stream+n*2.),.26*cos(stream*.76+n));
+    vec4 view=modelViewMatrix*vec4(p,1.);
+    vPuff=vec3(aStory,length(view.xyz));
+    gl_Position=projectionMatrix*view;
+    gl_PointSize=clamp((22.+aStory.x*48.)/max(1.,-view.z),3.,24.);
+   }`,
+  fragmentShader:`
+   uniform float uTime,uFade;uniform vec3 uHue,uAccent;varying vec3 vPuff;
+   void main(){
+    vec2 p=gl_PointCoord-.5;
+    float fold=sin(p.x*13.+vPuff.x*12.+uTime*.52)*cos(p.y*16.-vPuff.y*8.);
+    float edge=1.-smoothstep(.12,.50,length(p+vec2(fold*.064,fold*.028)));
+    float veil=edge*edge*(.55+.45*sin(p.y*6.+vPuff.x*8.+uTime*.33));
+    vec3 hue=mix(uHue,uAccent,smoothstep(.15,.91,vPuff.y+fold*.15));
+    gl_FragColor=vec4(hue,veil*uFade*.30*exp(-.007*vPuff.z*vPuff.z));
+    #include <colorspace_fragment>
+   }`
+ }));
+ smoke.frustumCulled=false;
+ root.add(smoke);
  for(let layer=0;layer<5;layer++){
   for(let i=0;i<48;i++){
    for(const t of [i/48,(i+1)/48]){
@@ -1027,6 +1057,7 @@ const meteors=new THREE.LineSegments(meteorGeometry,new THREE.LineBasicMaterial(
 meteors.frustumCulled=false;meteors.visible=false;forest.add(meteors);
 let lastSkyCue=-1,lastSpiritCue=-1;
 function updateSkyEncounter(active,age,time){
+ smokeTime.value=time;
  const guideAge=age-32;
  const showGuides=active&&guideAge>=0&&guideAge<59;
  const shower=age-57;
@@ -1038,14 +1069,14 @@ function updateSkyEncounter(active,age,time){
   spiritPath(stage,i,spirit.root.position);
   spirit.root.rotation.set(time*.26+i,time*(i?.25:-.35),.45*Math.sin(time*.54+i));
   const fade=smooth(guideAge,0,2)*(1-smooth(guideAge,54,59));
-  spirit.root.children[0].material.opacity=.74*fade;
-  spirit.root.children[1].material.opacity=.73*fade;
+  spirit.root.children[0].material.uniforms.uFade.value=fade;
+  spirit.root.children[1].material.opacity=.13*fade;
   for(let j=0;j<72;j++){
    spiritPath(stage-.18*(1-j/71),i,spiritPathScratch);
    spirit.detail.setXYZ(j,spiritPathScratch.x,spiritPathScratch.y,spiritPathScratch.z);
   }
   spirit.detail.needsUpdate=true;
-  spirit.trail.material.opacity=.43*fade;
+  spirit.trail.material.opacity=.155*fade;
  }
  if(!active){lastSkyCue=lastSpiritCue=-1;return;}
  const audio=soundtrack.enabled&&soundtrack.ctx?.state==='running';
@@ -1415,16 +1446,20 @@ const mirrorFace=new THREE.Mesh(new THREE.CircleGeometry(1,96),new THREE.ShaderM
   vec3 eye=normalize(viewer);
   float edge=smoothstep(.63,1.,length(panel));
   float diagonal=panel.x*.78+panel.y*.42+eye.x*.53+eye.y*.30;
-  float silver=exp(-abs(diagonal+.40)*8.)*.55+exp(-abs(diagonal-.54)*21.)*.20;
+  float silver=exp(-abs(diagonal+.40)*8.)*.50+exp(-abs(diagonal-.54)*21.)*.27;
+  float wx=(panel.x+eye.x*.72+.24)*1.8,wy=(panel.y+eye.y*.64-.26)*2.1;
+  float reflectedWindow=exp(-wx*wx-wy*wy);
+  float mullion=smoothstep(.027,.052,abs(panel.x+eye.x*.72+.24));
+  silver+=.20*reflectedWindow*mullion;
   float nacre=.5+.5*sin(panel.y*8.+panel.x*4.+eye.x*5.+sin(panel.y*9.+time*.16)*.7);
   float filigree=pow(.5+.5*sin(panel.y*37.+sin(panel.x*12.)*1.2),10.)*.035;
   vec3 base=mix(vec3(.037,.033,.085),tint,.18+.12*nacre);
   vec3 light=mix(vec3(.60,.82,.85),vec3(.93,.86,1.),nacre);
-  gl_FragColor=vec4(base+light*(silver+edge*.16+filigree),.40+edge*.31+silver*.15);
+  gl_FragColor=vec4(base+light*(silver+edge*.20+filigree),.56+edge*.25+silver*.15);
   #include <colorspace_fragment>
  }`
 }));
-mirrorFace.scale.set(.57,.91,1);
+mirrorFace.scale.set(.79,.79,1);
 mirrorFace.renderOrder=2;
 mirrorRoot.add(mirrorFace);
 
@@ -1432,7 +1467,7 @@ mirrorRoot.add(mirrorFace);
 const mirrorBezel=new THREE.Mesh(new THREE.TorusGeometry(1,.035,10,100),new THREE.MeshStandardMaterial({
  color:0x8882ac,emissive:0x69568a,emissiveIntensity:.59,metalness:.52,roughness:.29
 }));
-mirrorBezel.scale.set(.587,.926,.72);
+mirrorBezel.scale.set(.802,.802,.72);
 mirrorRoot.add(mirrorBezel);
 const rimGeometry=new THREE.RingGeometry(.973,1.006,96);
 const mirrorRim=new THREE.Mesh(rimGeometry,new THREE.MeshBasicMaterial({
@@ -1445,7 +1480,7 @@ mirrorRoot.add(mirrorRim);
 const haloPoints=[];
 for(let i=0;i<144;i++){
  const t=i/144*Math.PI*2,r=1.045+.027*Math.sin(t*7);
- haloPoints.push(new THREE.Vector3(Math.cos(t)*.60*r,Math.sin(t)*.94*r,.025+.017*Math.sin(t*5)));
+ haloPoints.push(new THREE.Vector3(Math.cos(t)*.812*r,Math.sin(t)*.812*r,.025+.017*Math.sin(t*5)));
 }
 const mirrorHalo=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(haloPoints),new THREE.LineBasicMaterial({
  color:0xa4efe2,transparent:true,opacity:.56,depthWrite:false
@@ -1501,22 +1536,25 @@ figureCloud.setAttribute('aBody',new THREE.Float32BufferAttribute(cloudAttribute
 const mirrorFlock=new THREE.Points(figureCloud,new THREE.ShaderMaterial({
  uniforms:mirrorUniforms,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,
  vertexShader:`
- attribute vec4 aBody;varying float vBeat;
+ attribute vec4 aBody;varying float vBeat;varying vec2 vMirror;
  ${figureShape}
  void main(){
   vec4 data=aBody;data.w+=time*(.45+.23*sin(data.z*8.));
   vec3 p=figurePoint(data);
   p+=.018*vec3(sin(time*2.4+data.w),cos(time+data.w*1.2),sin(time+data.w));
   vBeat=.55+.45*sin(aBody.w*.23+time*1.85-aBody.z*9.);
+  vMirror=p.xy;
   vec4 view=modelViewMatrix*vec4(p,1.);
   gl_Position=projectionMatrix*view;
   gl_PointSize=clamp(7./max(1.,-view.z),1.,4.5);
  }`,
  fragmentShader:`
- uniform vec3 color;uniform float wake;varying float vBeat;
+ uniform vec3 color;uniform float wake;varying float vBeat;varying vec2 vMirror;
  void main(){
+  float radial=length(vMirror);
+  if(radial>=.741)discard;
   float soft=1.-smoothstep(.10,.49,length(gl_PointCoord-.5));
-  gl_FragColor=vec4(mix(color,vec3(.85,1.,.97),vBeat),wake*soft*(.27+.72*vBeat));
+  gl_FragColor=vec4(mix(color,vec3(.85,1.,.97),vBeat),wake*soft*(.27+.72*vBeat)*(1.-smoothstep(.704,.741,radial)));
   #include <colorspace_fragment>
  }`
 }));
@@ -1549,7 +1587,7 @@ const mirrorRibbons=new THREE.Mesh(figureRibbon,new THREE.ShaderMaterial({
  uniforms:mirrorUniforms,transparent:true,side:THREE.DoubleSide,forceSinglePass:true,
  blending:THREE.AdditiveBlending,depthWrite:false,
  vertexShader:`
- attribute vec4 aBody;attribute float aSide;varying vec2 vRibbon;
+ attribute vec4 aBody;attribute float aSide;varying vec2 vRibbon,vMirror;
  ${figureShape}
  void main(){
   vec4 data=aBody;data.w+=time*.72;
@@ -1558,12 +1596,15 @@ const mirrorRibbons=new THREE.Mesh(figureRibbon,new THREE.ShaderMaterial({
   vec2 normal=normalize(vec2(-span.y,span.x)+vec2(.0001));
   p.xy+=normal*aSide*(.006+.019*sin(data.z*3.14159));
   vRibbon=vec2(aSide,data.z);
+  vMirror=p.xy;
   gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
  }`,
  fragmentShader:`
- uniform vec3 color;uniform float wake;varying vec2 vRibbon;
+ uniform vec3 color;uniform float wake;varying vec2 vRibbon,vMirror;
  void main(){
-  float glow=(1.-smoothstep(.08,1.,abs(vRibbon.x)))*sin(vRibbon.y*3.14159);
+  float radial=length(vMirror);
+  if(radial>=.77)discard;
+  float glow=(1.-smoothstep(.08,1.,abs(vRibbon.x)))*sin(vRibbon.y*3.14159)*(1.-smoothstep(.728,.77,radial));
   gl_FragColor=vec4(mix(color,vec3(.65,1.,.89),vRibbon.y),wake*glow*.53);
   #include <colorspace_fragment>
  }`
@@ -1673,14 +1714,6 @@ function textPanel(content,w,h,size=52,color='#D8D5CF',background=null){
  tx.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
  return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,side:THREE.DoubleSide}));
 }
-let obsidianSign=textPanel(mineralName().toUpperCase(),.53,.135,105,'#E8FFF7','#1F2833');
-obsidianSign.position.copy(obsidian.position).add(new THREE.Vector3(0,.39,0));
-obsidianSign.visible=false;
-obsidianSign.material.fog=false;
-obsidianSign.material.toneMapped=false;
-obsidianSign.renderOrder=4;
-forest.add(obsidianSign);
-const signViewer=new THREE.Vector3();
 const obsidianHalo=new THREE.Mesh(new THREE.RingGeometry(.27,.283,48),new THREE.MeshBasicMaterial({
  color:0xaefbee,side:THREE.DoubleSide,transparent:true,opacity:.58,depthWrite:false
 }));
@@ -1702,20 +1735,11 @@ function chooseMineral(index){
  obsidianHalo.material.color.setHex(chosen.light);
  mineralGlow.color.setHex(chosen.light);
  fissure.visible=mineralIndex===0;
- obsidianSign.material.map.dispose();
- obsidianSign.material.dispose();
- obsidianSign.geometry.dispose();
- forest.remove(obsidianSign);
- obsidianSign=textPanel(mineralName().toUpperCase(),.61,.135,92,'#E8FFF7','#1F2833');
- obsidianSign.position.copy(obsidian.position).add(new THREE.Vector3(-.42,.07,0));
- obsidianSign.visible=false;
- obsidianSign.material.fog=false;
- obsidianSign.material.toneMapped=false;
- obsidianSign.renderOrder=4;
- forest.add(obsidianSign);
 }
-const firstWeaveLabel=textPanel(lang.value==='es'?'1 · ACTIVA ESTE NODO':'1 · ACTIVATE THIS NODE',.61,.125,70,'#D9FEF5','#1C2D39');
-firstWeaveLabel.position.copy(interactionNodes[0].position).add(new THREE.Vector3(.48,-.03,.015));
+const firstWeaveLabel=new THREE.Mesh(new THREE.RingGeometry(.182,.191,48),new THREE.MeshBasicMaterial({
+ color:0xccfff3,side:THREE.DoubleSide,transparent:true,opacity:.78,depthWrite:false
+}));
+firstWeaveLabel.position.copy(interactionNodes[0].position);
 firstWeaveLabel.visible=false;
 firstWeaveLabel.renderOrder=5;
 firstWeaveLabel.userData.action='weave';
@@ -1901,9 +1925,8 @@ function rebuildMenu(){
  const p=t();
  if(mixedReality){
   const es=lang.value==='es';
-  addLine(es?'Levanta una mano y mira tu reflejo':'Raise a hand and watch your reflection',0,.24,1.34,.15,58);
-  if(portalOpenedAt!==null)addButton('returnPortal',es?'Volver a la red':'Return to the network',0,-.68,.78,.15);
-  else addButton('exit',p.exit,0,-.86,.53,.13);
+  if(portalOpenedAt!==null)addButton('returnPortal',es?'Volver a la red':'Return to the network',1.21,-.69,.55,.13);
+  else addButton('exit',p.exit,1.21,-.69,.51,.13);
   return;
  }
  if(mode==='menu'){
@@ -2011,6 +2034,7 @@ subtitlePanel.renderOrder=12;
 subtitlePanel.visible=false;
 scene.add(subtitlePanel);
 const subtitlePosition=new THREE.Vector3(),subtitleOrientation=new THREE.Quaternion();
+const subtitleLocalMenu=new THREE.Vector3(),subtitleInverse=new THREE.Quaternion();
 let subtitlePhrase='';
 function paintSubtitle(phrase){
  const ctx=subtitleContext;
@@ -2135,7 +2159,7 @@ function updateSubtitles(viewer,elapsed){
  const cue=authoredCue?[authoredCue[0],authoredCue[1],authoredCue[es?2:3]]:
   viewer&&cues.find(([start,end,,instruction])=>age>=start&&age<end&&(instruction||subs.checked));
  const feedback=viewer&&mode==='fungi'&&feedbackAge>=0&&feedbackAge<6;
- const phrase=feedback?(es?'Cambiaste un brote. Mira alrededor: otros se rehacen solos.':'You changed one bloom. Look around: others renew themselves.'):cue?cue[2]:'';
+ const phrase=mixedReality&&viewer?(es?'Levanta una mano y mira tu reflejo.':'Raise a hand and watch your reflection.'):feedback?(es?'Cambiaste un brote. Mira alrededor: otros se rehacen solos.':'You changed one bloom. Look around: others renew themselves.'):cue?cue[2]:'';
  subtitlePanel.visible=Boolean(phrase);
  if(!phrase)return;
  if(phrase!==subtitlePhrase){
@@ -2144,10 +2168,15 @@ function updateSubtitles(viewer,elapsed){
  }
  const {position,orientation}=viewer.transform;
  subtitleOrientation.set(orientation.x,orientation.y,orientation.z,orientation.w);
- subtitlePosition.set(0,-.405,-1.68).applyQuaternion(subtitleOrientation);
+ subtitleInverse.copy(subtitleOrientation).invert();
+ subtitleLocalMenu.copy(menuRoot.position).sub(subtitlePosition.set(position.x,position.y,position.z)).applyQuaternion(subtitleInverse);
+ const x=mixedReality?0:mode==='obsidian'?(subtitleLocalMenu.x<0?.42:-.42):-.27;
+ const y=mixedReality?.71:mode==='obsidian'?.47:-.52;
+ subtitlePanel.scale.setScalar(mode==='obsidian'?.83:.89);
+ subtitlePosition.set(x,y,-1.68).applyQuaternion(subtitleOrientation);
  subtitlePanel.position.set(position.x,position.y,position.z).add(subtitlePosition);
  subtitlePanel.quaternion.copy(subtitleOrientation);
- subtitlePanel.material.opacity=feedback?Math.min(1,(6-feedbackAge)/.28):Math.min(1,(age-cue[0])/.22,(cue[1]-age)/.28);
+ subtitlePanel.material.opacity=mixedReality?1:feedback?Math.min(1,(6-feedbackAge)/.28):Math.min(1,(age-cue[0])/.22,(cue[1]-age)/.28);
 }
 function positionWorld(viewer){
  const {position,orientation}=viewer.transform;
@@ -2180,7 +2209,7 @@ renderer.xr.addEventListener('sessionend',()=>{
  portalCapable=false;portalOpenedAt=null;
  activeBloom.visible=false;bloomStarted=-Infinity;
  subtitlePanel.visible=false;
- obsidianSign.visible=obsidianHalo.visible=false;
+ obsidianHalo.visible=false;
  wristBracelet.visible=false;
  for(const hand of Object.values(livingHands))hand.root.visible=false;
  session=null;menuReady=false;menuPlaced=false;pinchHeld=false;landing.hidden=false;document.body.classList.remove('invr');enter.disabled=false;enterMR.disabled=!mrSupported;mode='menu';
@@ -2201,7 +2230,7 @@ renderer.setAnimationLoop((now,frame)=>{
    encounterMeasured=true;
    const ordered=frameIntervals.slice().sort((a,b)=>a-b);
    if(ordered.length)console.info('[Cosmo Fungi] Entrega de cuadros XR', {
-    revision:'autopoesis-dimension-r18.24', samples:ordered.length,
+    revision:'autopoesis-dimension-r18.25', samples:ordered.length,
     medianMs:ordered[Math.floor(ordered.length*.5)],
     p95Ms:ordered[Math.floor(ordered.length*.95)]
    });
@@ -2265,7 +2294,13 @@ renderer.setAnimationLoop((now,frame)=>{
   if(firstWeaveLabel.visible){const eye=viewer.transform.position;firstWeaveLabel.lookAt(weaveLook.set(eye.x,eye.y,eye.z));}
   drawLivingHands(frame,reference,sources);
   animateMirror(viewer,frame,reference,sources,time,dt);
-  if(!mixedReality&&mode==='obsidian'&&viewer)positionWristMenu(frame,reference,sources,viewer);
+  if(mixedReality&&mirrorRoot.visible){
+   wristBracelet.visible=false;
+   menuRoot.scale.setScalar(1);
+   menuRoot.position.copy(mirrorRoot.position);
+   menuRoot.quaternion.copy(mirrorRoot.quaternion);
+   menuRoot.updateMatrixWorld(true);
+  }else if(!mixedReality&&mode==='obsidian'&&viewer)positionWristMenu(frame,reference,sources,viewer);
   else{
    wristBracelet.visible=false;
    menuRoot.scale.setScalar(1);
@@ -2307,10 +2342,8 @@ renderer.setAnimationLoop((now,frame)=>{
    }
   }
   const showObsidianSign=mode==='obsidian'&&obsidian.visible&&Boolean(viewer);
-  obsidianSign.visible=obsidianHalo.visible=showObsidianSign;
+  obsidianHalo.visible=showObsidianSign;
   if(showObsidianSign){
-   const p=viewer.transform.position;
-   obsidianSign.lookAt(signViewer.set(p.x,p.y,p.z));
    const targeted=pointedHit?.object.userData.action==='advance';
    obsidianHalo.scale.setScalar(targeted?1.22:1+.08*Math.sin(time*4));
    obsidianHalo.material.opacity=targeted?.95:.56;
@@ -2326,7 +2359,7 @@ renderer.setAnimationLoop((now,frame)=>{
   }
   pinchHeld=anyPinching;
   if(mixedReality){
-   subtitlePanel.visible=false;
+   updateSubtitles(viewer,0);
    mrTarget.visible=menuPlaced&&!mrSeeded;
    mrTarget.scale.setScalar(1+.12*Math.sin(time*4));
   }else updateSubtitles(viewer,Math.max(0,(now-encounterStart)/1000));
