@@ -112,7 +112,7 @@ canvas.webgl{touch-action:none}
   </div>
   <p id="status" role="status">Cargando la escena y el acceso a VR…</p>
   <div id="about" hidden>Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. La autopoiesis describe cómo un sistema vivo produce y renueva los componentes que sostienen su propia organización. Aquí la red es una metáfora de esa capacidad. Tu gesto puede adelantar un pulso; la red sigue su propio ritmo.</div>
-  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">autopoesis-bosque-r18.12</span></p>
+  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">autopoesis-bosque-r18.13</span></p>
  </div>
 </main>
 <nav id="previewControls" aria-label="Vista 360°" hidden>
@@ -131,7 +131,7 @@ const copy={
 try{lang.value=sessionStorage.getItem('autoXR.language')||'es';subs.checked=sessionStorage.getItem('autoXR.subtitles')!=='false'}catch{}
 let mode='menu',session=null,vrReady=false,menuReady=false,menuRoot,menuButtons=[],renderer,camera,scene,backButton,handFactory;
 const encounterDuration=24;
-const obsidianDuration=18;
+const obsidianDuration=32;
 const fungiDuration=104;
 const fungiStart=encounterDuration+obsidianDuration;
 const closingStart=fungiStart+fungiDuration;
@@ -634,8 +634,42 @@ for(let i=0;i<horizon.count;i++){
 }
 forest.add(horizon);
 
-const obsidian = new THREE.Mesh(new THREE.IcosahedronGeometry(.23,1),new THREE.MeshStandardMaterial({
- color:0x201630,roughness:.37,metalness:.24,flatShading:true,emissive:0x8670b4,emissiveIntensity:.12
+const minerals=[
+ {name:['Obsidiana','Obsidian'],body:0x211d32,vein:0x9580bd,light:0xb8f8f0,rough:.25,kind:'fracture',note:.75},
+ {name:['Jade','Jade'],body:0x27785b,vein:0x9cd6a5,light:0x91e6b4,rough:.36,kind:'rounded',note:1},
+ {name:['Amatista','Amethyst'],body:0x5a2b96,vein:0xd59cf2,light:0xdc9bff,rough:.25,kind:'pointed',note:1.25},
+ {name:['Lapislázuli','Lapis lazuli'],body:0x173177,vein:0xe0ad51,light:0x75a5ff,rough:.53,kind:'flecked',note:.89},
+ {name:['Ojo de tigre','Tiger’s eye'],body:0x704220,vein:0xf0bb50,light:0xffc36f,rough:.31,kind:'banded',note:1.125},
+ {name:['Cuarzo','Quartz'],body:0x8ca6b0,vein:0xfff7f3,light:0xf4fff9,rough:.21,kind:'pointed',note:1.5},
+ {name:['Selenita','Selenite'],body:0xa9a7bd,vein:0xffeee1,light:0xffe2ca,rough:.30,kind:'blade',note:1.6875},
+ {name:['Shunguita','Shungite'],body:0x16191e,vein:0x666b80,light:0xaebdcf,rough:.62,kind:'fracture',note:.67}
+];
+let mineralIndex=0;
+const mineralName=()=>minerals[mineralIndex].name[lang.value==='es'?0:1];
+function buildMineral(spec,index){
+ let geometry;
+ if(spec.kind==='pointed'||spec.kind==='blade'){
+  const blade=spec.kind==='blade';
+  const profile=[[.13,-.20],[.19,-.11],[.175,.07],[.15,.16],[.015,blade?.34:.27]];
+  geometry=new THREE.LatheGeometry(profile.map(([x,y])=>new THREE.Vector2(x,y)),6);
+  geometry.scale(blade?.86:1,1,blade?.41:.96);
+ }else geometry=new THREE.IcosahedronGeometry(.23,spec.kind==='rounded'?3:spec.kind==='fracture'?0:2);
+ const pos=geometry.attributes.position,colors=[];
+ const body=new THREE.Color(spec.body),vein=new THREE.Color(spec.vein),color=new THREE.Color();
+ for(let i=0;i<pos.count;i++){
+  const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
+  const noise=Math.sin(x*73+y*271+z*149+index*3)*Math.cos(z*167-y*119);
+  const stratum=.5+.5*Math.sin(y*70+x*31+2*Math.sin(z*17));
+  const weight=spec.kind==='flecked'?THREE.MathUtils.smoothstep(noise,.62,.98):spec.kind==='banded'?stratum*.83:.23+.29*stratum+.11*noise;
+  color.copy(body).lerp(vein,weight);
+  colors.push(color.r,color.g,color.b);
+ }
+ geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+ return geometry;
+}
+const mineralMeshes=minerals.map(buildMineral);
+const obsidian = new THREE.Mesh(mineralMeshes[0],new THREE.MeshStandardMaterial({
+ vertexColors:true,roughness:minerals[0].rough,metalness:.18,flatShading:true,emissive:0x8670b4,emissiveIntensity:.12
 }));
 obsidian.position.copy(nodes[0]).add(new THREE.Vector3(0,.43,0));
 obsidian.scale.set(.79,1.38,.91);
@@ -980,12 +1014,13 @@ function triggerBloom(point){
  bloomStarted=performance.now();
  bloomMixed=mixedReality;
  activeBloom.position.copy(point);
+ bloomMaterial.color.setHex(minerals[mineralIndex].light);
  activeBloom.visible=true;
  if(soundtrack.enabled&&soundtrack.ctx?.state==='running'){
   const emitter=7;
   soundtrack.spatial(soundtrack.emitters[emitter],point.x,point.y,point.z);
-  soundtrack.play(soundtrack.tone,.28,1.19,emitter);
-  soundtrack.play(soundtrack.tone,.16,1.5,emitter,.24);
+  soundtrack.play(soundtrack.tone,.28,minerals[mineralIndex].note,emitter);
+  soundtrack.play(soundtrack.tone,.16,minerals[mineralIndex].note*1.5,emitter,.24);
  }
  if(mixedReality&&!mrSeeded){mrSeeded=true;rebuildMenu();}
 }
@@ -1040,7 +1075,7 @@ function textPanel(content,w,h,size=52,color='#D8D5CF',background=null){
  tx.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
  return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,side:THREE.DoubleSide}));
 }
-const obsidianSign=textPanel('OBSIDIAN',.53,.135,105,'#E8FFF7','#1F2833');
+let obsidianSign=textPanel(mineralName().toUpperCase(),.53,.135,105,'#E8FFF7','#1F2833');
 obsidianSign.position.copy(obsidian.position).add(new THREE.Vector3(0,.39,0));
 obsidianSign.visible=false;
 obsidianSign.material.fog=false;
@@ -1056,6 +1091,30 @@ obsidianHalo.position.copy(obsidian.position).add(new THREE.Vector3(0,-.25,0));
 obsidianHalo.visible=false;
 forest.add(obsidianHalo);
 
+function chooseMineral(index,preview=false){
+ mineralIndex=(index+minerals.length)%minerals.length;
+ const chosen=minerals[mineralIndex];
+ obsidian.geometry=mineralMeshes[mineralIndex];
+ obsidian.material.roughness=chosen.rough;
+ obsidian.material.emissive.setHex(chosen.vein);
+ obsidianHalo.material.color.setHex(chosen.light);
+ mineralGlow.color.setHex(chosen.light);
+ fissure.visible=mineralIndex===0;
+ obsidianSign.material.map.dispose();
+ obsidianSign.material.dispose();
+ obsidianSign.geometry.dispose();
+ forest.remove(obsidianSign);
+ obsidianSign=textPanel(mineralName().toUpperCase(),.61,.135,92,'#E8FFF7','#1F2833');
+ obsidianSign.position.copy(obsidian.position).add(new THREE.Vector3(0,.41,0));
+ obsidianSign.visible=false;
+ obsidianSign.material.fog=false;
+ obsidianSign.material.toneMapped=false;
+ obsidianSign.renderOrder=4;
+ forest.add(obsidianSign);
+ if(preview&&soundtrack.enabled&&soundtrack.ctx?.state==='running'){
+  soundtrack.play(soundtrack.tone,.15,chosen.note,0);
+ }
+}
 function clearMenu(){
  for(const o of [...menuRoot.children]){
   o.traverse(n=>{if(n.isMesh){n.geometry.dispose();if(n.material?.map)n.material.map.dispose();n.material?.dispose?.()}});
@@ -1071,7 +1130,7 @@ function addLine(label,x,y,width,height,size,color='#D8D5CF'){
 }
 function addButton(action,label,x,y,width,height){
  const mesh = textPanel(label,width,height,action==='explore'?82:74,
-  '#F0E9DD',(['explore','advance','openPortal','returnPortal'].includes(action))?'#272F2D':null);
+  '#F0E9DD',(['explore','advance','openPortal','returnPortal','previousMineral','nextMineral'].includes(action))?'#272F2D':null);
  mesh.position.set(x,y,.012);
  mesh.userData.action=action;
  mesh.renderOrder=3;
@@ -1098,7 +1157,11 @@ function rebuildMenu(){
   addButton('sound',(lang.value==='es'?'Sonido ':'Sound ')+(soundtrack.enabled?'ON':'OFF'),0,-.62,.49,.13);
  }else{
   if(mode==='end')addLine(lang.value==='es'?'El mundo continúa':'The world continues',0,.20,1.10,.15,108,'#F0E0D2');
-  if(mode==='obsidian')addButton('advance',lang.value==='es'?'Activar pulso  →':'Activate pulse  →',0,-.70,.92,.14);
+  if(mode==='obsidian'){
+   addButton('previousMineral','‹',-.55,-.67,.22,.14);
+   addButton('advance',lang.value==='es'?'Resonar · '+mineralName():'Resonate · '+mineralName(),0,-.67,.84,.14);
+   addButton('nextMineral','›',.55,-.67,.22,.14);
+  }
   if(mode==='fungi'&&portalOffered&&!hasReturned)addButton('openPortal',lang.value==='es'?'Abrir portal a tu espacio':'Open a portal to your room',0,-.66,.95,.15);
   if(mode==='end'){
    addButton('explore',lang.value==='es'?'Reiniciar':'Restart',-.31,-.59,.52,.15);
@@ -1135,6 +1198,10 @@ function closePortal(now){
 }
 function selectAction(action,target){
  const now=performance.now();if(now-lastSelection<460)return;lastSelection=now;
+ if(mode==='obsidian'&&(action==='previousMineral'||action==='nextMineral')){
+  chooseMineral(mineralIndex+(action==='nextMineral'?1:-1),true);
+  rebuildMenu();
+ }
  if(action==='openPortal')openPortal(now);
  if(action==='returnPortal')closePortal(now);
  if(action==='weave'&&mode==='fungi'&&target){
@@ -1152,6 +1219,7 @@ function selectAction(action,target){
  }
  if(action==='explore'){
   hasReturned=false;portalOffered=false;
+  chooseMineral(0);
   for(const node of interactionNodes)node.userData.woven=false;
   pulseByVisitor=false;
   mode='encounter';encounterStart=performance.now();
@@ -1212,7 +1280,8 @@ function updateSubtitles(viewer,elapsed){
   [16,23,es?'Escucha. Una señal te llama desde la izquierda.':'Listen. A signal is calling from your left.',true]
  ]:mode==='obsidian'?[
   [.35,6,es?'Gira a la izquierda hacia el cristal.':'Turn left toward the crystal.',true],
-  [6,17.7,es?'Apunta y haz pinza o pulsa el gatillo. También puedes esperar.':'Point and pinch or pull the trigger. You can also wait.',true]
+  [6,15,es?'Usa las flechas para explorar los ocho cristales.':'Use the arrows to explore the eight crystals.',true],
+  [15,31.7,es?'Apunta al cristal o elige Resonar. También puedes esperar.':'Point at the crystal or choose Resonate. You can also wait.',true]
  ]:mode==='fungi'?[
   [.55,6,pulseByVisitor
    ?es?'Tu gesto se encontró con un pulso que ya venía.':'Your gesture met a pulse already on its way.'
@@ -1289,7 +1358,7 @@ renderer.setAnimationLoop((now,frame)=>{
    encounterMeasured=true;
    const ordered=frameIntervals.slice().sort((a,b)=>a-b);
    if(ordered.length)console.info('[Cosmo Fungi] Entrega de cuadros XR', {
-    revision:'autopoesis-bosque-r18.12', samples:ordered.length,
+    revision:'autopoesis-bosque-r18.13', samples:ordered.length,
     medianMs:ordered[Math.floor(ordered.length*.5)],
     p95Ms:ordered[Math.floor(ordered.length*.95)]
    });
@@ -1333,6 +1402,7 @@ renderer.setAnimationLoop((now,frame)=>{
     menuPlaced=true;
     pulseByVisitor=false;
     hasReturned=false;portalOffered=false;
+  chooseMineral(0);
   for(const node of interactionNodes)node.userData.woven=false;
     mode=mixedReality?'menu':'encounter';
     if(mixedReality){
