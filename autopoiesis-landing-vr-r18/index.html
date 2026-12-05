@@ -112,7 +112,7 @@ canvas.webgl{touch-action:none}
   </div>
   <p id="status" role="status">Cargando la escena y el acceso a VR…</p>
   <div id="about" hidden>Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. La autopoiesis describe cómo un sistema vivo produce y renueva los componentes que sostienen su propia organización. Aquí la red es una metáfora de esa capacidad. Tu gesto puede adelantar un pulso; la red sigue su propio ritmo.</div>
-  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">autopoesis-dimension-r18.26</span></p>
+  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">autopoesis-dimension-r18.27</span></p>
  </div>
 </main>
 <nav id="previewControls" aria-label="Vista 360°" hidden>
@@ -1725,7 +1725,7 @@ function textPanel(content,w,h,size=52,color='#D8D5CF',background=null){
  const lines=Array.isArray(content)?content:[content];lines.forEach((str,i)=>ctx.fillText(str,512,128+(i-(lines.length-1)/2)*77,960));
  const tx=new THREE.CanvasTexture(canvas);tx.colorSpace=THREE.SRGBColorSpace;
  tx.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
- return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,side:THREE.DoubleSide}));
+ return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,depthTest:false,toneMapped:false,side:THREE.DoubleSide}));
 }
 const obsidianHalo=new THREE.Mesh(new THREE.RingGeometry(.27,.283,48),new THREE.MeshBasicMaterial({
  color:0xaefbee,side:THREE.DoubleSide,transparent:true,opacity:.58,depthWrite:false
@@ -1779,7 +1779,7 @@ function clearMenu(){
 function addLine(label,x,y,width,height,size,color='#D8D5CF'){
  const line = textPanel(label,width,height,size,color);
  line.position.set(x,y,0);
- line.renderOrder=3;
+ line.renderOrder=8;
  menuRoot.add(line);
 }
 function addButton(action,label,x,y,width,height){
@@ -1787,7 +1787,7 @@ function addButton(action,label,x,y,width,height){
   '#F0E9DD',(['explore','advance','mirror','openPortal','returnPortal','previousMineral','nextMineral'].includes(action))?'#272F2D':null);
  mesh.position.set(x,y,.012);
  mesh.userData.action=action;
- mesh.renderOrder=3;
+ mesh.renderOrder=8;
  menuRoot.add(mesh);
  menuButtons.push(mesh);
 }
@@ -1839,7 +1839,7 @@ function watchDisc(size,draw){
  draw(canvas.getContext('2d'),size);
  const map=new THREE.CanvasTexture(canvas);
  map.colorSpace=THREE.SRGBColorSpace;
- return new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false,toneMapped:false});
+ return new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false,depthTest:false,toneMapped:false});
 }
 function addWristMinerals(){
  const es=lang.value==='es';
@@ -1889,11 +1889,11 @@ function addWristMinerals(){
     else ctx.lineTo(c+x*45,c-19-y*45);
    });
    ctx.lineWidth=7;ctx.strokeStyle=mineralColor;ctx.stroke();
-   ctx.font='600 24px system-ui';ctx.fillStyle='#f5f8f8';ctx.textAlign='center';ctx.textBaseline='middle';
+   ctx.font='700 32px system-ui';ctx.fillStyle='#f5f8f8';ctx.textAlign='center';ctx.textBaseline='middle';
    const name=mineral.name[es?0:1];
    if(index===4){
     ctx.fillText(es?'Ojo de':'Tiger’s',c,c+30,140);ctx.fillText(es?'tigre':'eye',c,c+56,140);
-   }else ctx.fillText(name,c,c+43,154);
+   }else ctx.fillText(name,c,c+43,162);
   }));
   marker.position.set(.161*Math.cos(angle),.161*Math.sin(angle),.012);
   marker.userData.action='chooseMineral';
@@ -1902,7 +1902,9 @@ function addWristMinerals(){
   menuRoot.add(marker);
   menuButtons.push(marker);
  });
- addLine(mineralName(),0,.044,.215,.058,125,'#FFF9EF');
+ addLine(mineralName(),0,.044,.215,.058,147,'#FFF9EF');
+ const readout=textPanel(mineralName(),.32,.079,153,'#FFF9EF','#1A2337');
+ readout.position.set(0,.281,.021);readout.renderOrder=8;menuRoot.add(readout);
  addLine(minerals[mineralIndex].process[es?0:1],0,.002,.156,.035,94,'#C1EBE1');
  addButton('advance',es?'Entrar a la red':'Enter the network',0,-.061,.16,.048);
 }
@@ -1944,8 +1946,8 @@ function rebuildMenu(){
  if(mixedReality){
   const es=lang.value==='es';
   addLine(es?['Levanta una mano','y mira tu reflejo.']:['Raise a hand','and watch your reflection.'],1.14,.22,.58,.19,73,'#E5FFF8');
-  if(portalOpenedAt!==null)addButton('returnPortal',es?'Volver a la red':'Return to the network',1.21,-.69,.55,.13);
-  else addButton('exit',p.exit,1.21,-.69,.51,.13);
+  if(portalOpenedAt!==null)addButton('returnPortal',es?'Volver a la red':'Return to the network',1.21,-.38,.55,.13);
+  else addButton('exit',p.exit,1.21,-.38,.51,.13);
   return;
  }
  if(mode==='menu'){
@@ -1962,13 +1964,13 @@ function rebuildMenu(){
    addWristMinerals();
    return;
   }
-  if(mode==='fungi'&&portalOffered&&!hasReturned)addButton('openPortal',lang.value==='es'?'Abrir portal a tu espacio':'Open a portal to your room',.64,-.61,.80,.15);
+  if(mode==='fungi'&&portalOffered&&!hasReturned)addButton('openPortal',lang.value==='es'?'Abrir portal a tu espacio':'Open a portal to your room',.81,-.46,.67,.15);
   if(mode==='end'){
    addButton('explore',lang.value==='es'?'Reiniciar':'Restart',-.31,-.59,.52,.15);
    if(mrSupported)addButton('toMR',lang.value==='es'?'Ir a realidad mixta':'Go to mixed reality',.29,-.59,.63,.15);
   }
-  addButton('back',p.back,-.75,-.99,.45,.12);
-  addButton('exit',p.exit,.75,-.99,.40,.12);
+  addButton('back',p.back,-.82,-.46,.45,.12);
+  addButton('exit',p.exit,.94,-.20,.40,.12);
  }
 }
 function openPortal(now){
@@ -2246,7 +2248,7 @@ renderer.setAnimationLoop((now,frame)=>{
    encounterMeasured=true;
    const ordered=frameIntervals.slice().sort((a,b)=>a-b);
    if(ordered.length)console.info('[Cosmo Fungi] Entrega de cuadros XR', {
-    revision:'autopoesis-dimension-r18.26', samples:ordered.length,
+    revision:'autopoesis-dimension-r18.27', samples:ordered.length,
     medianMs:ordered[Math.floor(ordered.length*.5)],
     p95Ms:ordered[Math.floor(ordered.length*.95)]
    });
