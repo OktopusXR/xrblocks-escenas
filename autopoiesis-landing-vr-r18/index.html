@@ -112,7 +112,7 @@ canvas.webgl{touch-action:none}
   </div>
   <p id="status" role="status">Cargando la escena y el acceso a VR…</p>
   <div id="about" hidden>Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. La autopoiesis describe cómo un sistema vivo produce y renueva los componentes que sostienen su propia organización. Aquí la red es una metáfora de esa capacidad. Tu gesto puede adelantar un pulso; la red sigue su propio ritmo.</div>
-  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">autopoesis-dimension-r18.22</span></p>
+  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">autopoesis-dimension-r18.23</span></p>
  </div>
 </main>
 <nav id="previewControls" aria-label="Vista 360°" hidden>
@@ -252,6 +252,18 @@ class CosmoSound {
    }
    return vowel*env*.46;
   });
+  this.breath=this.sample(4.8,t=>{
+   const air=.43*Math.sin(2*Math.PI*437*t+.85*Math.sin(t*4.))+.22*Math.sin(2*Math.PI*662*t);
+   return .34*Math.sin(Math.PI*t/4.8)**2*air;
+  });
+  this.pluck=this.sample(2.1,t=>{
+   const pitch=2*Math.PI*261.6256*t;
+   return (1-Math.exp(-t*88))*Math.exp(-t*3.3)*(.48*Math.sin(pitch)+.25*Math.sin(pitch*2.005)*Math.exp(-t*2)+.11*Math.sin(pitch*3.019)*Math.exp(-t*5));
+  });
+  this.water=this.sample(1.8,t=>{
+   const arc=2*Math.PI*(270*t+44*(1-Math.exp(-t*7)));
+   return (1-Math.exp(-t*29))*Math.exp(-t*2.7)*(.46*Math.sin(arc)+.15*Math.sin(arc*.504)+.12*Math.sin(arc*1.43)*Math.exp(-t*5));
+  });
   this.detail=this.sample(.38,t=>{
    const tap=Math.sin(2*Math.PI*(105*t+5*(1-Math.exp(-t*27))))*Math.exp(-t*19);
    const grain=(Math.sin(2*Math.PI*690*t)+.44*Math.sin(2*Math.PI*997*t))*Math.exp(-t*33);
@@ -338,6 +350,23 @@ class CosmoSound {
    this.play(this.pad,base*(1-i*.14),2**(interval/12),[1,5,3,6][i],i*.22);
   }
  }
+ event(kind,emitter=7){
+  if(!this.ctx||!this.enabled||this.ctx.state!=='running')return;
+  const pitch=minerals[mineralIndex].note;
+  if(kind==='preview')this.play(this.pluck,.095,pitch,emitter);
+  if(kind==='ritual'){
+   this.play(this.strike,.15,.83,emitter);
+   this.play(this.voice,.072,pitch,emitter,.18);
+  }
+  if(kind==='weave'){
+   this.play(this.water,.20,pitch,emitter);
+   this.play(this.pluck,.076,pitch*1.5,emitter,.29);
+  }
+  if(kind==='portal'){
+   this.play(this.breath,.16,.94,emitter);
+   this.play(this.water,.09,pitch*.75,emitter,.47);
+  }
+ }
  update(phase,elapsed,activity){
   if(!this.ctx||!this.enabled||this.ctx.state!=='running')return;
   const t=this.ctx.currentTime;
@@ -351,19 +380,29 @@ class CosmoSound {
    this.elapsedStart=t;
    const levels={silent:0,landing:.087,threshold:.105,menu:.075,encounter:.12,obsidian:.11,fungi:.148,portal:.024,end:.035};
    this.bed.gain.setTargetAtTime(levels[phase]||0,t,phase==='end'?2.4:.72);
-   if(phase==='landing')this.chord([-12,0,7],.065);
+   if(phase==='landing'){
+    this.chord([-12,0,7],.065);
+    this.play(this.breath,.066,.82,4,1.3);
+   }
    if(phase==='threshold')this.play(this.tone,.084,.55,0);
-   if(phase==='encounter'&&previous!=='portal')this.chord([-12,0,7],.083);
-   if(phase==='obsidian')this.play(this.strike,.21,.75,0);
+   if(phase==='encounter'&&previous!=='portal'){
+    this.chord([-12,0,7],.083);
+    this.play(this.breath,.135,.77,5,.65);
+   }
+   if(phase==='obsidian'){
+    this.play(this.strike,.17,.75,0);
+    this.play(this.water,.081,.63,0,1.15);
+   }
    if(phase==='fungi'&&previous!=='portal')this.play(this.strike,.15,.64,0);
    if(phase==='portal'){
-    this.play(this.tone,.16,.89,0);
+    this.play(this.breath,.17,.87,4);
     this.chord([0,7,12],.078);
     this.play(this.voice,.075,minerals[mineralIndex].note,3,.55);
    }
    if(phase==='end'){
     this.chord([-12,0,7,14],.10);
-    this.play(this.tone,.09,.75,6,1.05);
+    this.play(this.pluck,.087,.75,6,1.05);
+    this.play(this.breath,.065,.69,2,2.4);
    }
   }
   const age=t-this.elapsedStart;
@@ -375,24 +414,31 @@ class CosmoSound {
     const harmony=[[0,7,12,14],[0,5,12,16],[-2,5,10,17],[-3,4,9,16],[0,7,11,14],[-5,2,7,14]];
     const mineral=minerals[mineralIndex];
     const voicing=harmony[(phrase+mineral.motif)%harmony.length];
-    this.chord(voicing,.085+.019*activity);
-    if(phrase%2===1)this.play(this.voice,.055,2**((voicing[2]-7)/12),6,.72);
+    const passage=phrase%6;
+    if(passage!==4)this.chord(voicing,.07+.019*activity);
+    if(passage===1||passage===3)this.play(this.voice,.075,2**((voicing[2]-7)/12),6,.72);
+    if(passage===2)for(const [i,note] of [0,2,1,3].entries()){
+     this.play(this.pluck,.095-i*.012,2**(voicing[note]/12),1+i,.36+i*.55);
+    }
+    if(passage===4)this.play(this.breath,.14,.78,5,.70);
+    if(passage===5)this.play(this.water,.105,mineral.note,4,.5);
    }else if(phase==='encounter'&&phrase>0){
     this.chord(phrase%2?[-5,2,7]:[-12,0,7],.078);
     if(phrase===1)this.play(this.tone,.12,.83,0,.6);
    }else if(phase==='landing'&&phrase>0)this.chord([-12,0,7],.063);
    else if(phase==='end'&&phrase>0)this.chord(phrase%2?[-12,-5,0]:[-12,0,7],.047);
   }
-  if(phase==='fungi'&&movement>15&&t>=this.nextDetail){
+  if(phase==='fungi'&&movement>15&&phrase%6!==4&&t>=this.nextDetail){
    const pattern=[.52,.91,.36,1.23,.58,1.76];
    const mineral=minerals[mineralIndex],step=this.detailStep++;
    const index=(step+mineral.motif)%pattern.length;
    this.play(this.detail,(.027+.034*activity)*(step%3===0?1:.65),.72+index*.093,1+((step*3)%7));
    this.nextDetail=t+pattern[index]*mineral.cycle/14;
   }
-  if(t<this.nextGrain||!['landing','encounter','fungi'].includes(phase))return;
+  if(t<this.nextGrain||!['landing','encounter','fungi'].includes(phase)||(phase==='fungi'&&phrase%6===4))return;
   const notes=[.75,1,1.125,1.25,1.5,1.6875,2];
-  this.play(this.tone,phase==='fungi'?.054+.06*activity:.045,notes[phrase%notes.length],1+((phrase+Math.floor(t))%7));
+  const timbre=phase==='landing'?this.breath:phase==='encounter'?this.water:phrase%3===0?this.pluck:phrase%3===1?this.water:this.tone;
+  this.play(timbre,phase==='fungi'?.053+.051*activity:.045,notes[phrase%notes.length],1+((phrase+Math.floor(t))%7));
   this.nextGrain=t+(phase==='fungi'?3.65-.72*activity:5.4);
  }
  stop(){
@@ -1014,7 +1060,7 @@ function showWatchAim(hit,frame,reference,sources){
  }
  const choice=hit.object.userData.mineral;
  const label=Number.isInteger(choice)?minerals[choice].name[lang.value==='es'?0:1]:
-  lang.value==='es'?'Resonar':'Resonate';
+  lang.value==='es'?'Entrar a la red':'Enter the network';
  if(label===watchHintText)return;
  clearWatchHint();
  watchHint=textPanel(label,.234,.054,91,'#D8FCF0','#253548');
@@ -1221,8 +1267,7 @@ function triggerBloom(point,kind='weave'){
  if(soundtrack.enabled&&soundtrack.ctx?.state==='running'){
   const emitter=7;
   soundtrack.spatial(soundtrack.emitters[emitter],point.x,point.y,point.z);
-  soundtrack.play(soundtrack.tone,.28,minerals[mineralIndex].note,emitter);
-  soundtrack.play(soundtrack.tone,.16,minerals[mineralIndex].note*1.5,emitter,.24);
+  soundtrack.event(kind,emitter);
  }
  if(mixedReality&&!mrSeeded){mrSeeded=true;rebuildMenu();}
 }
@@ -1308,17 +1353,19 @@ const mirrorJoints=[
  new THREE.Vector3(0,.57,.027), new THREE.Vector3(0,.32,.027),
  new THREE.Vector3(0,-.09,.027), new THREE.Vector3(-.35,.07,.027),
  new THREE.Vector3(.35,.07,.027), new THREE.Vector3(-.15,-.67,.027),
- new THREE.Vector3(.15,-.67,.027),new THREE.Vector3(-.23,.20,.04),new THREE.Vector3(.23,.20,.04)
+ new THREE.Vector3(.15,-.67,.027),new THREE.Vector3(-.23,.20,.04),new THREE.Vector3(.23,.20,.04),
+ ...Array.from({length:6},()=>new THREE.Vector3())
 ];
 const mirrorUniforms={joints:{value:mirrorJoints},time:{value:0},wake:{value:0},color:{value:new THREE.Color(0xd6baff)}};
-const figureParts=[[0,0],[0,1],[1,2],[1,7],[1,8]];
+const figureParts=[[0,0],[0,1],[1,2],[1,7],[1,8],[7,3],[8,4],[3,9],[3,10],[3,11],[4,12],[4,13],[4,14]];
 const figureShape=`
-uniform vec3 joints[9];uniform float time,wake;
+uniform vec3 joints[15];uniform float time,wake;
 vec3 figurePoint(vec4 data){
  float u=data.z,angle=data.w;
  bool crown=data.x==data.y;
  bool torso=data.x==1.&&data.y==2.;
- float radius=crown?.107:torso?mix(.19,.086,u):mix(.065,.031,u);
+ bool tentacle=data.y>=9.;
+ float radius=crown?.107:torso?mix(.19,.086,u):tentacle?mix(.036,.006,u):mix(.065,.031,u);
  vec3 base=mix(joints[int(data.x)],joints[int(data.y)],u);
  float breath=1.+.17*sin(time*1.28+u*8.+angle);
  if(crown){
@@ -1329,12 +1376,13 @@ vec3 figurePoint(vec4 data){
  }
  vec3 span=joints[int(data.y)]-joints[int(data.x)];
  vec2 normal=normalize(vec2(-span.y,span.x)+vec2(.0001));
+ if(tentacle)base.xy+=normal*sin(u*3.14159)*.074*sin(time*2.9+data.y+u*3.4);
  return base+radius*breath*vec3(normal*cos(angle),sin(angle)*.59);
 }
 `;
 const cloudShape=[],cloudAttributes=[];
 for(const [start,end] of figureParts){
- const count=start===end?410:start===1&&end===2?520:190;
+ const count=start===end?340:start===1&&end===2?390:end>=9?65:120;
  for(let i=0;i<count;i++){
   const u=(i+.5)/count,phase=i*2.399963;
   cloudShape.push(0,0,0);
@@ -1372,7 +1420,7 @@ const figureRibbon=new THREE.BufferGeometry();
 const stripPositions=[],stripData=[],stripSides=[],stripFaces=[];
 for(const [start,end] of figureParts){
  if(start===end)continue;
- for(let strand=0;strand<5;strand++){
+ for(let strand=0;strand<(end>=9?2:5);strand++){
   const base=stripPositions.length/3;
   for(let i=0;i<=24;i++){
    const u=i/24;
@@ -1457,11 +1505,20 @@ function animateMirror(viewer,frame,reference,sources,time,dt){
    x=THREE.MathUtils.clamp(mirrorHand.x*.68+mirrorJoints[0].x,-.44,.44);
    y=THREE.MathUtils.clamp(.55+mirrorHand.y*.90,-.43,.53);
   }
+  const axes=source?.gamepad?.axes;
+  if(axes?.length){x+=.15*(axes[2]??axes[0]??0);y-=.17*(axes[3]??axes[1]??0);}
   mirrorJoints[j].x=THREE.MathUtils.damp(mirrorJoints[j].x,x,10,dt);
   mirrorJoints[j].y=THREE.MathUtils.damp(mirrorJoints[j].y,y,10,dt);
   const mantle=mirrorJoints[j===3?7:8];
   mantle.x=sign*.20+mirrorJoints[j].x*.21;
   mantle.y=.24+mirrorJoints[j].y*.28;
+  for(let tip=0;tip<3;tip++){
+   const t=mirrorJoints[(j===3?9:12)+tip];
+   t.copy(mirrorJoints[j]);
+   t.x+=sign*(.050+tip*.025)+.037*Math.sin(time*2.1+tip);
+   t.y+=(tip-1)*.088+.047*Math.cos(time*2.7+tip*2);
+   t.z+=.035*Math.sin(time*2.+tip);
+  }
  }
 }
 function applyXRRay(frame,source,reference){
@@ -1526,7 +1583,7 @@ obsidianHalo.position.copy(obsidian.position).add(new THREE.Vector3(0,-.25,0));
 obsidianHalo.visible=false;
 forest.add(obsidianHalo);
 
-function chooseMineral(index,preview=false){
+function chooseMineral(index){
  mineralIndex=(index+minerals.length)%minerals.length;
  const chosen=minerals[mineralIndex];
  obsidian.geometry=mineralMeshes[mineralIndex];
@@ -1546,17 +1603,21 @@ function chooseMineral(index,preview=false){
  obsidianSign.material.toneMapped=false;
  obsidianSign.renderOrder=4;
  forest.add(obsidianSign);
- if(preview&&soundtrack.enabled&&soundtrack.ctx?.state==='running'){
-  soundtrack.play(soundtrack.tone,.15,chosen.note,0);
- }
 }
-const firstWeaveLabel=textPanel(lang.value==='es'?'HAZ RESONAR ESTE NODO':'RESONATE WITH THIS NODE',.61,.125,70,'#D9FEF5','#1C2D39');
+const firstWeaveLabel=textPanel(lang.value==='es'?'1 · ACTIVA ESTE NODO':'1 · ACTIVATE THIS NODE',.61,.125,70,'#D9FEF5','#1C2D39');
 firstWeaveLabel.position.copy(interactionNodes[0].position).add(new THREE.Vector3(0,.25,0));
 firstWeaveLabel.visible=false;
 firstWeaveLabel.renderOrder=5;
 firstWeaveLabel.userData.action='weave';
 firstWeaveLabel.userData.node=interactionNodes[0];
 forest.add(firstWeaveLabel);
+const guidePath=new THREE.CatmullRomCurve3([
+ obsidian.position.clone(),obsidian.position.clone().lerp(interactionNodes[0].position,.44).add(new THREE.Vector3(0,.22,0)),
+ interactionNodes[0].position.clone()
+]);
+const guideThread=new THREE.Line(new THREE.BufferGeometry().setFromPoints(guidePath.getPoints(46)),new THREE.LineBasicMaterial({color:0xaffbf1,transparent:true,opacity:0,depthWrite:false}));
+guideThread.visible=false;
+forest.add(guideThread);
 const weaveLook=new THREE.Vector3();
 let firstWeaveAt=null;
 
@@ -1602,8 +1663,8 @@ function positionWristMenu(frame,reference,sources,viewer){
   wristBracelet.position.copy(wristCenter);
   wristBracelet.quaternion.set(orientation.x,orientation.y,orientation.z,orientation.w);
   wristOffset.subVectors(wristHead,wristCenter).normalize();
-  wristCenter.addScaledVector(wristOffset,.068);
-  wristCenter.y+=.036;
+  wristCenter.addScaledVector(wristOffset,.027);
+  wristCenter.y+=.021;
  }else{
   wristOffset.set(-.23,-.22,-.56).applyQuaternion(orient.set(head.orientation.x,head.orientation.y,head.orientation.z,head.orientation.w));
   wristCenter.copy(wristHead).add(wristOffset);
@@ -1611,7 +1672,7 @@ function positionWristMenu(frame,reference,sources,viewer){
  wristOffset.subVectors(wristCenter,wristHead);
  if(wristOffset.length()<.34)wristCenter.copy(wristHead).add(wristOffset.setLength(.34));
  menuRoot.position.copy(wristCenter);
- menuRoot.scale.setScalar(THREE.MathUtils.clamp(wristOffset.length()*.98,.43,.63));
+ menuRoot.scale.setScalar(THREE.MathUtils.clamp(wristOffset.length()*.80,.35,.53));
  menuRoot.lookAt(wristHead);
  menuRoot.updateMatrixWorld(true);
 }
@@ -1659,7 +1720,13 @@ function addWristMinerals(){
    ctx.strokeStyle=i%4===0?'#A6DDCE':'#46586F';ctx.lineWidth=i%4===0?4:2;ctx.stroke();
   }
  }));
- face.position.z=-.008;face.renderOrder=3;menuRoot.add(face);
+ face.position.z=.005;face.renderOrder=3;menuRoot.add(face);
+ const caseBody=new THREE.Mesh(new THREE.CylinderGeometry(.228,.204,.047,48),new THREE.MeshStandardMaterial({
+  color:0x303f57,metalness:.38,roughness:.32,emissive:0x1f3852,emissiveIntensity:.35
+ }));
+ caseBody.rotation.x=Math.PI/2;caseBody.position.z=-.026;menuRoot.add(caseBody);
+ const caseBezel=new THREE.Mesh(new THREE.TorusGeometry(.224,.012,8,64),new THREE.MeshBasicMaterial({color:0x86bcbf}));
+ caseBezel.position.z=.007;menuRoot.add(caseBezel);
  minerals.forEach((mineral,index)=>{
   const angle=Math.PI*.5-index*Math.PI*.25;
   const selected=index===mineralIndex;
@@ -1685,7 +1752,7 @@ function addWristMinerals(){
  });
  addLine(mineralName(),0,.041,.177,.048,105,'#FFF9EF');
  addLine(minerals[mineralIndex].process[es?0:1],0,.002,.156,.035,94,'#C1EBE1');
- addButton('advance',es?'Resonar':'Resonate',0,-.053,.132,.048);
+ addButton('advance',es?'Entrar a la red':'Enter the network',0,-.061,.16,.048);
 }
 let watchLeftGesture='',watchStickActive=false;
 function updateLeftWatch(frame,reference,sources){
@@ -1781,7 +1848,7 @@ function closePortal(now){
 function selectAction(action,target){
  const now=performance.now();if(now-lastSelection<460)return;lastSelection=now;
  if(mode==='obsidian'&&(action==='stepMineral'||(action==='chooseMineral'&&target))){
-  chooseMineral(action==='stepMineral'?mineralIndex+target:target.userData.mineral,true);
+  chooseMineral(action==='stepMineral'?mineralIndex+target:target.userData.mineral);
   triggerBloom(obsidian.getWorldPosition(actionPosition),'preview');
   rebuildMenu();
  }
@@ -1869,24 +1936,24 @@ function updateSubtitles(viewer,elapsed){
   [.35,6,es?'Levanta la muñeca izquierda para ver los cristales.':'Raise your left wrist to see the crystals.',true],
   [6,14,es?'Apunta con la derecha. Haz pinza o pulsa el gatillo.':'Aim with your right hand. Pinch or pull the trigger.',true],
   [14,22,es?'También puedes girar el selector con el joystick izquierdo.':'You can also browse with the left thumbstick.',true],
-  [23,32,es?'Elige Resonar cuando quieras entrar en relación con la red.':'Choose Resonate when you want to meet the network.',true]
+  [23,32,es?'Elige un símbolo y pulsa Entrar a la red para continuar.':'Choose a symbol and select Enter the network to continue.',true]
  ]:mode==='fungi'?[
   [.55,6,pulseByVisitor
-   ?es?'El cristal entró en resonancia. Mira el nodo frente a ti.':'The crystal resonated. Look at the node in front of you.'
+   ?es?'Entraste a la red. Activa el nodo marcado frente a ti.':'You entered the network. Activate the marked node in front of you.'
    :es?'El cristal emitió su propio pulso.':'The crystal released its own pulse.',true],
   [6,24,firstWeaveAt===null?(es?'Apunta al nodo marcado. Haz pinza o pulsa el gatillo.':'Aim at the marked node. Pinch or pull the trigger.'):'',true],
   [24,30,es?'Observa cómo el brote se une a la red.':'Watch how the bloom joins the network.'],
   [31,41,es?'El mineral cambia el ritmo. Los nodos brotan por su cuenta.':'The mineral changes the rhythm. The nodes bloom on their own.'],
   [50,59,es?'Cada brote se repliega. Sus filamentos vuelven a formar la red.':'Each bloom folds back. Its threads form the network again.'],
   [64,77,portalCapable&&!hasReturned?(es?'Abre el portal. Mira cómo la red refleja tu presencia.':'Open the portal. See how the network reflects your presence.'):'',true],
-  [82,94,es?'Autopoiesis. La red produce y renueva lo que la sostiene.':'Autopoiesis. The network produces and renews what sustains it.']
+  [82,94,es?'Autopoiesis: la red se mantiene renovando sus propios filamentos.':'Autopoiesis: the network sustains itself by renewing its own threads.']
  ]:mode==='end'?[
   [10,19,es?'Tal vez sólo estamos recordando que siempre fuimos parte.':'Perhaps we are simply remembering we always belonged.'],
   [.75,9,hasReturned?(es?'No llegamos de afuera. Somos parte del universo que miramos.':'We belong to the universe we are looking at.'):(es?'La red sigue tejiéndose. Nosotros también somos seres del universo.':'The network keeps weaving. We too are beings of the universe.')]
  ]:[];
  const cue=viewer&&cues.find(([start,end,,instruction])=>age>=start&&age<end&&(instruction||subs.checked));
  const feedback=viewer&&mode==='fungi'&&feedbackAge>=0&&feedbackAge<6;
- const phrase=feedback?(es?'Tu gesto cambió un brote. La red vuelve a tejerse sola.':'Your gesture changed one bloom. The network keeps weaving itself.'):cue?cue[2]:'';
+ const phrase=feedback?(es?'Cambiaste un brote. Mira alrededor: otros se rehacen solos.':'You changed one bloom. Look around: others renew themselves.'):cue?cue[2]:'';
  subtitlePanel.visible=Boolean(phrase);
  if(!phrase)return;
  if(phrase!==subtitlePhrase){
@@ -1952,7 +2019,7 @@ renderer.setAnimationLoop((now,frame)=>{
    encounterMeasured=true;
    const ordered=frameIntervals.slice().sort((a,b)=>a-b);
    if(ordered.length)console.info('[Cosmo Fungi] Entrega de cuadros XR', {
-    revision:'autopoesis-dimension-r18.22', samples:ordered.length,
+    revision:'autopoesis-dimension-r18.23', samples:ordered.length,
     medianMs:ordered[Math.floor(ordered.length*.5)],
     p95Ms:ordered[Math.floor(ordered.length*.95)]
    });
@@ -1988,7 +2055,7 @@ renderer.setAnimationLoop((now,frame)=>{
  }
  animateBloom(now);
  menuRoot.visible=isVR&&menuPlaced;
- if(!isVR){focusDot.visible=false;watchBeam.visible=false;firstWeaveLabel.visible=false;}
+ if(!isVR){focusDot.visible=false;watchBeam.visible=false;firstWeaveLabel.visible=false;guideThread.visible=false;}
  if(isVR){
   const reference=renderer.xr.getReferenceSpace(),sources=Array.from(session?.inputSources||[]);
   const viewer=frame&&reference?frame.getViewerPose(reference):null;
@@ -2010,6 +2077,8 @@ renderer.setAnimationLoop((now,frame)=>{
     rebuildMenu();
   }
   firstWeaveLabel.visible=!mixedReality&&mode==='fungi'&&firstWeaveAt===null&&Boolean(viewer);
+  guideThread.visible=firstWeaveLabel.visible;
+  guideThread.material.opacity=.42+.21*Math.sin(time*5.2);
   if(firstWeaveLabel.visible){const eye=viewer.transform.position;firstWeaveLabel.lookAt(weaveLook.set(eye.x,eye.y,eye.z));}
   drawLivingHands(frame,reference,sources);
   animateMirror(viewer,frame,reference,sources,time,dt);
