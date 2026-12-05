@@ -94,7 +94,7 @@ canvas.webgl{touch-action:none}
  <div class="layout">
   <div class="eyebrow">OKTOPUS ART STUDIO</div>
   <h1>Autopoesis<span class="subtitle">Cosmo Fungi</span></h1>
-  <p class="lede" id="tagline">Un universo que existe antes de nuestra mirada.</p>
+  <p class="lede" id="tagline">Recordar que somos del universo.</p>
   <p id="journeyHint">El bosque ya está vivo. Mira alrededor y, si quieres, entra en relación con su red.</p>
   <div class="options">
    <label><span id="langLabel">Idioma</span>
@@ -112,7 +112,7 @@ canvas.webgl{touch-action:none}
   </div>
   <p id="status" role="status">Cargando la escena y el acceso a VR…</p>
   <div id="about" hidden>Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. La autopoiesis describe cómo un sistema vivo produce y renueva los componentes que sostienen su propia organización. Aquí la red es una metáfora de esa capacidad. Tu gesto puede adelantar un pulso; la red sigue su propio ritmo.</div>
-  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">autopoesis-bosque-r18.14</span></p>
+  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">autopoesis-bosque-r18.15</span></p>
  </div>
 </main>
 <nav id="previewControls" aria-label="Vista 360°" hidden>
@@ -125,8 +125,8 @@ async function initializeExperience(){
 const $=id=>document.getElementById(id);
 const enter=$('enter'),landing=$('landing'),status=$('status'),lang=$('lang'),subs=$('subs'),exitVR=$('exitVR');
 const copy={
- es:{tagline:'Un universo que existe antes de nuestra mirada.',enter:'ENTRAR A LA EXPERIENCIA',about:'SOBRE LA OBRA',lab:'LABORATORIO VR',language:'Idioma',subtitles:'Subtítulos',ready:'Listo para Meta Quest 3. Entra para ver el vestíbulo VR.',unsupported:'Este navegador no permite VR inmersiva. Prueba en Meta Quest Browser.',loading:'Preparando experiencia inmersiva…',aboutText:'Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. La red se teje, se deshace y se vuelve a formar con sus propios filamentos. Esa renovación es una metáfora de la autopoiesis de Maturana y Varela. Tu presencia puede cambiar una relación local. La vida del bosque continúa cuando te vas.',menuTitle:'COSMO FUNGI',menuSubtitle:'Un universo que existe antes de nuestra mirada.',explore:'EXPLORAR EL ENCUENTRO',languageVR:'IDIOMA: ',subsVR:'SUBTÍTULOS: ',exit:'SALIR DE VR',hint:'Acerca la mano al elemento · Selecciona con pinza o controlador',encounter:'Este mundo ya estaba aquí.',encounter2:'Su existencia no depende de nuestra mirada.',back:'VOLVER AL MENÚ'},
- en:{tagline:'A universe that exists before our gaze.',enter:'ENTER THE EXPERIENCE',about:'ABOUT THE WORK',lab:'VR LAB',language:'Language',subtitles:'Subtitles',ready:'Ready for Meta Quest 3. Enter the VR vestibule.',unsupported:'Immersive VR is not available here. Open in Meta Quest Browser.',loading:'Preparing immersive experience…',aboutText:'An immersive experience of speculative nature, inspired by the autopoiesis of Humberto Maturana and Francisco Varela. Autopoiesis describes how a living system produces and renews the components that sustain its own organization. The network represents that capacity. Your gesture can bring the pulse forward; the network follows its own rhythm.',menuTitle:'COSMO FUNGI',menuSubtitle:'A universe that exists before our gaze.',explore:'EXPLORE THE ENCOUNTER',languageVR:'LANGUAGE: ',subsVR:'SUBTITLES: ',exit:'EXIT VR',hint:'Approach the object with your hand · Select with a pinch or controller',encounter:'This world was already here.',encounter2:'Its existence does not depend on our gaze.',back:'BACK TO MENU'}
+ es:{tagline:'Recordar que somos del universo.',enter:'ENTRAR A LA EXPERIENCIA',about:'SOBRE LA OBRA',lab:'LABORATORIO VR',language:'Idioma',subtitles:'Subtítulos',ready:'Listo para Meta Quest 3. Entra para ver el vestíbulo VR.',unsupported:'Este navegador no permite VR inmersiva. Prueba en Meta Quest Browser.',loading:'Preparando experiencia inmersiva…',aboutText:'Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. La red se teje, se deshace y se vuelve a formar con sus propios filamentos. Esa renovación evoca la autopoiesis de Maturana y Varela: una red viva produce y renueva lo que la sostiene. El encuentro con un cristal, con el bosque o con tu habitación cambia relaciones dentro de la obra. Lo más que humano nos invita a recordar que también somos seres del universo.',menuTitle:'COSMO FUNGI',menuSubtitle:'Recordar que somos del universo.',explore:'EXPLORAR EL ENCUENTRO',languageVR:'IDIOMA: ',subsVR:'SUBTÍTULOS: ',exit:'SALIR DE VR',hint:'Acerca la mano al elemento · Selecciona con pinza o controlador',encounter:'Este mundo ya estaba aquí.',encounter2:'Su existencia no depende de nuestra mirada.',back:'VOLVER AL MENÚ'},
+ en:{tagline:'Remembering that we belong to the universe.',enter:'ENTER THE EXPERIENCE',about:'ABOUT THE WORK',lab:'VR LAB',language:'Language',subtitles:'Subtitles',ready:'Ready for Meta Quest 3. Enter the VR vestibule.',unsupported:'Immersive VR is not available here. Open in Meta Quest Browser.',loading:'Preparing immersive experience…',aboutText:'An immersive experience of speculative nature, inspired by the autopoiesis of Humberto Maturana and Francisco Varela. Autopoiesis describes how a living system produces and renews the components that sustain its own organization. The network represents that capacity. Your gesture can bring the pulse forward; the network follows its own rhythm.',menuTitle:'COSMO FUNGI',menuSubtitle:'Remembering that we belong to the universe.',explore:'EXPLORE THE ENCOUNTER',languageVR:'LANGUAGE: ',subsVR:'SUBTITLES: ',exit:'EXIT VR',hint:'Approach the object with your hand · Select with a pinch or controller',encounter:'This world was already here.',encounter2:'Its existence does not depend on our gaze.',back:'BACK TO MENU'}
 };
 try{lang.value=sessionStorage.getItem('autoXR.language')||'es';subs.checked=sessionStorage.getItem('autoXR.subtitles')!=='false'}catch{}
 let mode='menu',session=null,vrReady=false,menuReady=false,menuRoot,menuButtons=[],renderer,camera,scene,backButton,handFactory;
@@ -1003,6 +1003,68 @@ const bloomGeometry=new THREE.BufferGeometry();
 bloomGeometry.setAttribute('position',new THREE.Float32BufferAttribute(bloomPoints,3));
 const bloomMaterial=new THREE.LineBasicMaterial({color:0xaafdf0,transparent:true,opacity:.9,depthWrite:false,fog:false});
 activeBloom.add(new THREE.LineSegments(bloomGeometry,bloomMaterial));
+const bloomFilaments=activeBloom.children[0];
+const bloomForms=[],particleForms=[];
+const dustUniforms={age:{value:0},gain:{value:0},tint:{value:new THREE.Color()},mode:{value:0}};
+function mineralPath(index,a,t,band){
+ const r=.07+t*(.29+band*.10);
+ switch(index){
+  case 0:return [Math.cos(a)*r,t*.45+Math.sin(t*6+a)*.1,Math.sin(a)*r];
+  case 1:return [Math.cos(a+t*8)*r,t*.54,Math.sin(a+t*8)*r];
+  case 2:return [Math.cos(a+t*t*1.6)*r,t*(.43+band*.23),Math.sin(a+t*t*1.6)*r];
+  case 3:return [Math.cos(a)*r*(1+t*.9),Math.sin(a*3+t*9)*t*.29,Math.sin(a)*r*(1+t*.9)];
+  case 4:return [Math.cos(a)*r*(.81+.22*Math.sin(t*19)),t*.29+Math.sin(t*18)*.07,Math.sin(a)*r];
+  case 5:return [Math.cos(a)*r,t*.34+band*.18,Math.sin(a)*r*(.9+.2*Math.cos(a*6))];
+  case 6:return [Math.cos(a+t*1.7)*r*.57,t*.72+band*.12,Math.sin(a+t*1.7)*r*.57];
+  default:return [Math.cos(a+t*4)*r*(1.17-.77*t*t),t*.42,Math.sin(a+t*4)*r*(1.17-.77*t*t)];
+ }
+}
+for(let mineral=0;mineral<8;mineral++){
+ const lines=[],points=[],seeds=[];
+ const spokes=[13,10,21,26,12,6,16,11][mineral];
+ for(let j=0;j<spokes;j++){
+  const a=j*Math.PI*2/spokes,band=j%4/3;
+  for(let i=0;i<32;i++){
+   const t=i/32;
+   lines.push(...mineralPath(mineral,a,t,band),...mineralPath(mineral,a,(i+1)/32,band));
+  }
+ }
+ for(let j=0;j<576;j++){
+  const t=(j%64+.5)/64,a=(j*2.39996323)%(Math.PI*2);
+  points.push(...mineralPath(mineral,a,t,j%7/6));
+  seeds.push((j*131%577)/577,t);
+ }
+ const line=new THREE.BufferGeometry(),dust=new THREE.BufferGeometry();
+ line.setAttribute('position',new THREE.Float32BufferAttribute(lines,3));
+ dust.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
+ dust.setAttribute('aSeed',new THREE.Float32BufferAttribute(seeds,2));
+ bloomForms.push(line);particleForms.push(dust);
+}
+const bloomDust=new THREE.Points(particleForms[0],new THREE.ShaderMaterial({
+ uniforms:dustUniforms,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+ vertexShader:`
+ attribute vec2 aSeed;uniform float age,mode;varying vec2 vSeed;
+ void main(){
+  float wave=sin(age*2.6-aSeed.y*8.);
+  float curl=age*(mode==2.?1.4:mode==3.?2.3:.66)+aSeed.x*6.283;
+  vec3 deviation=vec3(cos(curl),sin(curl*1.31),sin(curl))*(.035+.09*aSeed.y)*wave;
+  vec4 view=modelViewMatrix*vec4(position+deviation,1.);
+  vSeed=aSeed;
+  gl_Position=projectionMatrix*view;
+  gl_PointSize=clamp((4.+3.*aSeed.x)/max(1.1,-view.z),1.,4.8);
+ }`,
+ fragmentShader:`
+ uniform float age,gain;uniform vec3 tint;varying vec2 vSeed;
+ void main(){
+  float profile=1.-smoothstep(.11,.49,length(gl_PointCoord-.5));
+  float flicker=.45+.55*cos(vSeed.x*27.+age*3.-vSeed.y*7.);
+  gl_FragColor=vec4(mix(tint,vec3(.94,.98,1.),vSeed.x*.62),profile*flicker*gain);
+  #include <colorspace_fragment>
+ }`
+}));
+bloomDust.frustumCulled=false;
+activeBloom.add(bloomDust);
+let bloomKind='weave';
 const bloomRing=new THREE.Mesh(new THREE.RingGeometry(.26,.275,48),new THREE.MeshBasicMaterial({
  color:0xe6b0ff,transparent:true,side:THREE.DoubleSide,depthWrite:false,fog:false
 }));
@@ -1045,10 +1107,15 @@ function renewColonies(time,phase,elapsed){
  }
 }
 const actionPosition=new THREE.Vector3();
-function triggerBloom(point){
+function triggerBloom(point,kind='weave'){
  if(!point)return;
  bloomStarted=performance.now();
  bloomMixed=mixedReality;
+ bloomKind=kind;
+ bloomFilaments.geometry=bloomForms[mineralIndex];
+ bloomDust.geometry=particleForms[mineralIndex];
+ dustUniforms.mode.value=kind==='portal'?2:kind==='ritual'?3:kind==='preview'?0:1;
+ dustUniforms.tint.value.setHex(minerals[mineralIndex].light);
  activeBloom.position.copy(point);
  bloomMaterial.color.setHex(minerals[mineralIndex].light);
  activeBloom.visible=true;
@@ -1063,11 +1130,15 @@ function triggerBloom(point){
 function animateBloom(now){
  const age=Math.max(0,(now-bloomStarted)/1000);
  const growth=THREE.MathUtils.smoothstep(age,0,.95);
- const remaining=1-THREE.MathUtils.smoothstep(age,bloomMixed?8:2.6,bloomMixed?12:4.8);
+ const remaining=1-THREE.MathUtils.smoothstep(age,bloomMixed?8:bloomKind==='preview'?.65:2.6,bloomMixed?12:bloomKind==='preview'?1.6:4.8);
  activeBloom.visible=remaining>0;
  if(!activeBloom.visible)return;
- activeBloom.scale.setScalar(.22+growth*.95);
- activeBloom.rotation.y=age*.43;
+ activeBloom.scale.setScalar((.22+growth*.95)*(bloomKind==='preview'?.59:bloomKind==='portal'?1.20:1));
+ dustUniforms.age.value=age;
+ dustUniforms.gain.value=remaining*(bloomKind==='preview'?.53:.91);
+ activeBloom.rotation.y=age*(bloomKind==='ritual'?1.1:bloomKind==='portal'?.25:.43);
+ if(bloomKind==='ritual')activeBloom.scale.y*=1.32;
+ bloomRing.rotation.x=bloomKind==='ritual'?-.62:-Math.PI/2;
  bloomMaterial.opacity=(.89+.11*Math.cos(age*3))*remaining;
  bloomRing.scale.setScalar(1+age*.52);
  bloomRing.material.opacity=.9*(1-THREE.MathUtils.smoothstep(age,0,1.8))*remaining;
@@ -1153,7 +1224,7 @@ function chooseMineral(index,preview=false){
 }
 function clearMenu(){
  for(const o of [...menuRoot.children]){
-  o.traverse(n=>{if(n.isMesh){n.geometry.dispose();if(n.material?.map)n.material.map.dispose();n.material?.dispose?.()}});
+  o.traverse(n=>{if(n.geometry&&n.material){n.geometry.dispose();n.material.map?.dispose();n.material.dispose();}});
   menuRoot.remove(o);
  }
  menuButtons=[];
@@ -1172,6 +1243,38 @@ function addButton(action,label,x,y,width,height){
  mesh.renderOrder=3;
  menuRoot.add(mesh);
  menuButtons.push(mesh);
+}
+function addMineralConstellation(){
+ const es=lang.value==='es';
+ const links=[];
+ minerals.forEach((mineral,index)=>{
+  const angle=(index+.5)*Math.PI/4;
+  const x=.72*Math.cos(angle),y=.06+.325*Math.sin(angle);
+  const selected=index===mineralIndex;
+  const label=textPanel(mineral.name[es?0:1],.38,.105,96,'#FAF8F2',selected?'#38465A':null);
+  label.position.set(x,y,.028);
+  label.userData.action='chooseMineral';
+  label.userData.mineral=index;
+  label.renderOrder=5;
+  menuRoot.add(label);
+  menuButtons.push(label);
+  const stone=new THREE.Mesh(new THREE.OctahedronGeometry(selected?.038:.028),
+   new THREE.MeshBasicMaterial({color:mineral.light,depthWrite:false}));
+  stone.position.set(x,y+.083,.024);
+  stone.rotation.set(.27,angle,.32);
+  stone.renderOrder=4;
+  stone.userData.action='chooseMineral';
+  stone.userData.mineral=index;
+  menuRoot.add(stone);
+  menuButtons.push(stone);
+  links.push(new THREE.Vector3(x*.77,y*.77,0),new THREE.Vector3(x*.92,y*.92,0));
+ });
+ const connection=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(links),
+  new THREE.LineBasicMaterial({color:0xb6d6fa,transparent:true,opacity:.43,depthWrite:false}));
+ menuRoot.add(connection);
+ addLine(mineralName(),0,.14,.55,.13,103,'#FFF7EC');
+ addLine(minerals[mineralIndex].process[es?0:1],0,.025,.5,.095,86,'#B9E7E0');
+ addButton('advance',es?'Resonar':'Resonate',0,-.415,.47,.135);
 }
 function rebuildMenu(){
  clearMenu();
@@ -1194,10 +1297,7 @@ function rebuildMenu(){
  }else{
   if(mode==='end')addLine(lang.value==='es'?'El mundo continúa':'The world continues',0,.20,1.10,.15,108,'#F0E0D2');
   if(mode==='obsidian'){
-   addLine(minerals[mineralIndex].process[lang.value==='es'?0:1],0,-.20,.67,.105,78,'#B8DBD5');
-   addButton('previousMineral','‹',-.55,-.67,.22,.14);
-   addButton('advance',lang.value==='es'?'Resonar · '+mineralName():'Resonate · '+mineralName(),0,-.67,.84,.14);
-   addButton('nextMineral','›',.55,-.67,.22,.14);
+   addMineralConstellation();
   }
   if(mode==='fungi'&&portalOffered&&!hasReturned)addButton('openPortal',lang.value==='es'?'Abrir portal a tu espacio':'Open a portal to your room',0,-.66,.95,.15);
   if(mode==='end'){
@@ -1218,7 +1318,7 @@ function openPortal(now){
  const point=new THREE.Vector3();
  menuRoot.getWorldPosition(point);
  point.y-=.54;
- triggerBloom(point);
+ triggerBloom(point,'portal');
 }
 function closePortal(now){
  if(portalOpenedAt===null)return;
@@ -1235,8 +1335,9 @@ function closePortal(now){
 }
 function selectAction(action,target){
  const now=performance.now();if(now-lastSelection<460)return;lastSelection=now;
- if(mode==='obsidian'&&(action==='previousMineral'||action==='nextMineral')){
-  chooseMineral(mineralIndex+(action==='nextMineral'?1:-1),true);
+ if(mode==='obsidian'&&action==='chooseMineral'&&target){
+  chooseMineral(target.userData.mineral,true);
+  triggerBloom(obsidian.getWorldPosition(actionPosition),'preview');
   rebuildMenu();
  }
  if(action==='openPortal')openPortal(now);
@@ -1248,7 +1349,7 @@ function selectAction(action,target){
  }
  if(action==='seed'&&mixedReality){
   actionPosition.copy(pointerOrigin).addScaledVector(pointerDirection,1.37);
-  triggerBloom(actionPosition);
+  triggerBloom(actionPosition,'portal');
  }
  if(action==='toMR'){
   returningForMR=true;
@@ -1264,7 +1365,7 @@ function selectAction(action,target){
  }
  if(action==='advance' && mode==='obsidian'){
   pulseByVisitor=true;
-  triggerBloom(obsidian.getWorldPosition(actionPosition));
+  triggerBloom(obsidian.getWorldPosition(actionPosition),'ritual');
   encounterStart=now-fungiStart*1000;
  }
  if(action==='back'){mode='menu';rebuildMenu()}
@@ -1317,8 +1418,8 @@ function updateSubtitles(viewer,elapsed){
   [16,23,es?'Escucha. Una señal te llama desde la izquierda.':'Listen. A signal is calling from your left.',true]
  ]:mode==='obsidian'?[
   [.35,6,es?'Gira a la izquierda hacia el cristal.':'Turn left toward the crystal.',true],
-  [6,15,es?'Usa las flechas para explorar los ocho cristales.':'Use the arrows to explore the eight crystals.',true],
-  [15,31.7,es?'Apunta al cristal o elige Resonar. También puedes esperar.':'Point at the crystal or choose Resonate. You can also wait.',true]
+  [6,15,es?'Apunta a una estrella y haz pinza o pulsa el gatillo.':'Point to a star and pinch or pull the trigger.',true],
+  [15,31.7,es?'Elige Resonar cuando quieras entrar en relación con la red.':'Choose Resonate when you want to meet the network.',true]
  ]:mode==='fungi'?[
   [.55,6,pulseByVisitor
    ?es?'Tu gesto se encontró con un pulso que ya venía.':'Your gesture met a pulse already on its way.'
@@ -1330,8 +1431,8 @@ function updateSubtitles(viewer,elapsed){
   [64,77,portalCapable&&!hasReturned?(es?'Abre el portal. La red encuentra otra forma de habitar.':'Open the portal. The network finds another way to inhabit space.'):'',true],
   [82,94,es?'Autopoiesis. La red produce y renueva lo que la sostiene.':'Autopoiesis. The network produces and renews what sustains it.']
  ]:mode==='end'?[
-  [10,19,es?'El bosque continúa. Puedes quedarte a escuchar.':'The forest continues. You can stay and listen.'],
-  [.75,9,hasReturned?(es?'Ahora eres parte del paisaje que estabas mirando.':'You are part of the landscape you were looking at.'):(es?'Cuando salgas, la red seguirá tejiéndose.':'When you leave, the network will keep weaving.')]
+  [10,19,es?'Tal vez sólo estamos recordando que siempre fuimos parte.':'Perhaps we are simply remembering we always belonged.'],
+  [.75,9,hasReturned?(es?'No llegamos de afuera. Somos parte del universo que miramos.':'We belong to the universe we are looking at.'):(es?'La red sigue tejiéndose. Nosotros también somos seres del universo.':'The network keeps weaving. We too are beings of the universe.')]
  ]:[];
  const cue=viewer&&cues.find(([start,end,,instruction])=>age>=start&&age<end&&(instruction||subs.checked));
  const phrase=cue?cue[2]:'';
@@ -1395,7 +1496,7 @@ renderer.setAnimationLoop((now,frame)=>{
    encounterMeasured=true;
    const ordered=frameIntervals.slice().sort((a,b)=>a-b);
    if(ordered.length)console.info('[Cosmo Fungi] Entrega de cuadros XR', {
-    revision:'autopoesis-bosque-r18.14', samples:ordered.length,
+    revision:'autopoesis-bosque-r18.15', samples:ordered.length,
     medianMs:ordered[Math.floor(ordered.length*.5)],
     p95Ms:ordered[Math.floor(ordered.length*.95)]
    });
