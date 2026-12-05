@@ -112,7 +112,7 @@ canvas.webgl{touch-action:none}
   </div>
   <p id="status" role="status">Cargando la escena y el acceso a VR…</p>
   <div id="about" hidden>Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. La autopoiesis describe cómo un sistema vivo produce y renueva los componentes que sostienen su propia organización. Aquí la red es una metáfora de esa capacidad. Tu gesto puede adelantar un pulso; la red sigue su propio ritmo.</div>
-  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">autopoesis-bosque-r18.13</span></p>
+  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">autopoesis-bosque-r18.14</span></p>
  </div>
 </main>
 <nav id="previewControls" aria-label="Vista 360°" hidden>
@@ -173,6 +173,8 @@ class CosmoSound {
   this.nextGrain=0;
   this.scoreIndex=-1;
   this.elapsedStart=0;
+  this.nextDetail=0;
+  this.detailStep=0;
  }
  wake(){
   if(!this.enabled)return;
@@ -235,6 +237,25 @@ class CosmoSound {
    const w=2*Math.PI*130.8125*t;
    const attack=1-Math.exp(-t*1.6),release=Math.pow(Math.max(0,1-t/9),1.65);
    return attack*release*(.48*Math.sin(w)+.14*Math.sin(w*2+.29*Math.sin(t*1.27))+.12*Math.sin(w*3)*(.74+.26*Math.sin(t*1.52))+.05*Math.sin(w*4.006));
+  });
+  const formants=new Float32Array(10);
+  this.voice=this.sample(5.4,(t,i)=>{
+   const f=196,period=2*Math.PI*f*t+.52*Math.sin(2*Math.PI*4.7*t)*(1-Math.exp(-t));
+   const formant=660+230*Math.sin(t*.61),env=(1-Math.exp(-t*2.4))*Math.pow(Math.max(0,1-t/5.4),1.9);
+   let vowel=0;
+   for(let h=1;h<=10;h++){
+    if(i%128===0){
+     const frequency=f*h;
+     formants[h-1]=(.75*Math.exp(-(((frequency-formant)/270)**2))+.26*Math.exp(-(((frequency-1320)/360)**2)))/(1+.17*h);
+    }
+    vowel+=Math.sin(period*h)*formants[h-1];
+   }
+   return vowel*env*.46;
+  });
+  this.detail=this.sample(.38,t=>{
+   const tap=Math.sin(2*Math.PI*(105*t+5*(1-Math.exp(-t*27))))*Math.exp(-t*19);
+   const grain=(Math.sin(2*Math.PI*690*t)+.44*Math.sin(2*Math.PI*997*t))*Math.exp(-t*33);
+   return (.35*tap+.12*grain)*Math.min(1,t*140)*Math.min(1,(.38-t)*45);
   });
   if(ctx.createConvolver){
    const reverb=ctx.createConvolver(),wet=ctx.createGain();
@@ -324,6 +345,8 @@ class CosmoSound {
    const previous=this.phase;
    this.phase=phase;
    this.nextGrain=t+.65;
+   this.nextDetail=t+1.2;
+   this.detailStep=0;
    this.scoreIndex=-1;
    this.elapsedStart=t;
    const levels={silent:0,landing:.087,threshold:.105,menu:.075,encounter:.12,obsidian:.11,fungi:.148,portal:.024,end:.035};
@@ -336,6 +359,7 @@ class CosmoSound {
    if(phase==='portal'){
     this.play(this.tone,.16,.89,0);
     this.chord([0,7,12],.078);
+    this.play(this.voice,.075,minerals[mineralIndex].note,3,.55);
    }
    if(phase==='end'){
     this.chord([-12,0,7,14],.10);
@@ -349,12 +373,22 @@ class CosmoSound {
    this.scoreIndex=phrase;
    if(phase==='fungi'){
     const harmony=[[0,7,12,14],[0,5,12,16],[-2,5,10,17],[-3,4,9,16],[0,7,11,14],[-5,2,7,14]];
-    this.chord(harmony[phrase%harmony.length],.085+.019*activity);
+    const mineral=minerals[mineralIndex];
+    const voicing=harmony[(phrase+mineral.motif)%harmony.length];
+    this.chord(voicing,.085+.019*activity);
+    if(phrase%2===1)this.play(this.voice,.055,2**((voicing[2]-7)/12),6,.72);
    }else if(phase==='encounter'&&phrase>0){
     this.chord(phrase%2?[-5,2,7]:[-12,0,7],.078);
     if(phrase===1)this.play(this.tone,.12,.83,0,.6);
    }else if(phase==='landing'&&phrase>0)this.chord([-12,0,7],.063);
    else if(phase==='end'&&phrase>0)this.chord(phrase%2?[-12,-5,0]:[-12,0,7],.047);
+  }
+  if(phase==='fungi'&&movement>15&&t>=this.nextDetail){
+   const pattern=[.52,.91,.36,1.23,.58,1.76];
+   const mineral=minerals[mineralIndex],step=this.detailStep++;
+   const index=(step+mineral.motif)%pattern.length;
+   this.play(this.detail,(.027+.034*activity)*(step%3===0?1:.65),.72+index*.093,1+((step*3)%7));
+   this.nextDetail=t+pattern[index]*mineral.cycle/14;
   }
   if(t<this.nextGrain||!['landing','encounter','fungi'].includes(phase))return;
   const notes=[.75,1,1.125,1.25,1.5,1.6875,2];
@@ -635,14 +669,14 @@ for(let i=0;i<horizon.count;i++){
 forest.add(horizon);
 
 const minerals=[
- {name:['Obsidiana','Obsidian'],body:0x211d32,vein:0x9580bd,light:0xb8f8f0,rough:.25,kind:'fracture',note:.75},
- {name:['Jade','Jade'],body:0x27785b,vein:0x9cd6a5,light:0x91e6b4,rough:.36,kind:'rounded',note:1},
- {name:['Amatista','Amethyst'],body:0x5a2b96,vein:0xd59cf2,light:0xdc9bff,rough:.25,kind:'pointed',note:1.25},
- {name:['Lapislázuli','Lapis lazuli'],body:0x173177,vein:0xe0ad51,light:0x75a5ff,rough:.53,kind:'flecked',note:.89},
- {name:['Ojo de tigre','Tiger’s eye'],body:0x704220,vein:0xf0bb50,light:0xffc36f,rough:.31,kind:'banded',note:1.125},
- {name:['Cuarzo','Quartz'],body:0x8ca6b0,vein:0xfff7f3,light:0xf4fff9,rough:.21,kind:'pointed',note:1.5},
- {name:['Selenita','Selenite'],body:0xa9a7bd,vein:0xffeee1,light:0xffe2ca,rough:.30,kind:'blade',note:1.6875},
- {name:['Shunguita','Shungite'],body:0x16191e,vein:0x666b80,light:0xaebdcf,rough:.62,kind:'fracture',note:.67}
+ {name:['Obsidiana','Obsidian'],body:0x211d32,vein:0x9580bd,light:0xb8f8f0,rough:.25,kind:'fracture',note:.75,cycle:15,reach:0.72,motif:0,process:['Recomponer','Reassemble']},
+ {name:['Jade','Jade'],body:0x27785b,vein:0x9cd6a5,light:0x91e6b4,rough:.36,kind:'rounded',note:1,cycle:19,reach:1.1,motif:1,process:['Entrelazar','Interweave']},
+ {name:['Amatista','Amethyst'],body:0x5a2b96,vein:0xd59cf2,light:0xdc9bff,rough:.25,kind:'pointed',note:1.25,cycle:11,reach:0.91,motif:3,process:['Ramificar','Branch']},
+ {name:['Lapislázuli','Lapis lazuli'],body:0x173177,vein:0xe0ad51,light:0x75a5ff,rough:.53,kind:'flecked',note:.89,cycle:14,reach:1.32,motif:2,process:['Dispersar','Disperse']},
+ {name:['Ojo de tigre','Tiger’s eye'],body:0x704220,vein:0xf0bb50,light:0xffc36f,rough:.31,kind:'banded',note:1.125,cycle:9,reach:1.04,motif:4,process:['Pulsar','Pulse']},
+ {name:['Cuarzo','Quartz'],body:0x8ca6b0,vein:0xfff7f3,light:0xf4fff9,rough:.21,kind:'pointed',note:1.5,cycle:12,reach:1.28,motif:5,process:['Propagar','Propagate']},
+ {name:['Selenita','Selenite'],body:0xa9a7bd,vein:0xffeee1,light:0xffe2ca,rough:.30,kind:'blade',note:1.6875,cycle:22,reach:0.83,motif:6,process:['Estratificar','Layer']},
+ {name:['Shunguita','Shungite'],body:0x16191e,vein:0x666b80,light:0xaebdcf,rough:.62,kind:'fracture',note:.67,cycle:21,reach:0.62,motif:7,process:['Replegar','Fold inward']}
 ];
 let mineralIndex=0;
 const mineralName=()=>minerals[mineralIndex].name[lang.value==='es'?0:1];
@@ -997,14 +1031,16 @@ const colonies=interactionNodes.map((node,index)=>{
 function renewColonies(time,phase,elapsed){
  const alive=phase==='encounter'||phase==='obsidian'||phase==='fungi'||phase==='end';
  for(const [index,colony] of colonies.entries()){
-  const age=((time+index*4.6)%14.4)/14.4;
+  const pattern=minerals[mineralIndex];
+  const cycle=phase==='fungi'||phase==='end'?pattern.cycle:14.4;
+  const age=((time+index*cycle*.31)%cycle)/cycle;
   const renewal=THREE.MathUtils.smoothstep(age,0,.27)*(1-THREE.MathUtils.smoothstep(age,.51,.98));
   colony.visible=alive&&renewal>.02;
   if(!colony.visible)continue;
   const emergence=phase==='fungi'?THREE.MathUtils.smoothstep(elapsed-fungiStart,0,25):0;
   const visibleLife=phase==='end'?.32:phase==='fungi'?.38+.58*emergence:.24;
-  colony.scale.setScalar(.24+renewal*.68);
-  colony.rotation.y=time*.12+index*2;
+  colony.scale.set(.24+renewal*.68*pattern.reach,.24+renewal*.68/pattern.reach,.24+renewal*.68*pattern.reach);
+  colony.rotation.y=time*(.065+.017*pattern.motif)+index*2;
   colony.material.opacity=visibleLife*renewal;
  }
 }
@@ -1158,6 +1194,7 @@ function rebuildMenu(){
  }else{
   if(mode==='end')addLine(lang.value==='es'?'El mundo continúa':'The world continues',0,.20,1.10,.15,108,'#F0E0D2');
   if(mode==='obsidian'){
+   addLine(minerals[mineralIndex].process[lang.value==='es'?0:1],0,-.20,.67,.105,78,'#B8DBD5');
    addButton('previousMineral','‹',-.55,-.67,.22,.14);
    addButton('advance',lang.value==='es'?'Resonar · '+mineralName():'Resonate · '+mineralName(),0,-.67,.84,.14);
    addButton('nextMineral','›',.55,-.67,.22,.14);
@@ -1288,10 +1325,10 @@ function updateSubtitles(viewer,elapsed){
    :es?'El cristal emitió su propio pulso.':'The crystal released its own pulse.',true],
   [8,16,es?'Sigue la luz. Busca un nodo brillante.':'Follow the light. Look for a glowing node.',true],
   [17,29,es?'Haz pinza o pulsa el gatillo sobre un nodo para abrir un brote.':'Pinch or pull the trigger on a node to open a bloom.',true],
-  [31,41,es?'Mira otros nodos. Algunos brotan por su cuenta.':'Look at the other nodes. Some bloom on their own.'],
-  [49,59,es?'La red se rehace con sus propios filamentos.':'The network remakes itself from its own threads.'],
+  [31,41,es?'El mineral cambia el ritmo. Los nodos brotan por su cuenta.':'The mineral changes the rhythm. The nodes bloom on their own.'],
+  [49,59,es?'Cada brote se repliega. Sus filamentos vuelven a formar la red.':'Each bloom folds back. Its threads form the network again.'],
   [64,77,portalCapable&&!hasReturned?(es?'Abre el portal. La red encuentra otra forma de habitar.':'Open the portal. The network finds another way to inhabit space.'):'',true],
-  [82,94,es?'Autopoiesis. La red renueva lo que la sostiene.':'That is autopoiesis: life renews what sustains it.']
+  [82,94,es?'Autopoiesis. La red produce y renueva lo que la sostiene.':'Autopoiesis. The network produces and renews what sustains it.']
  ]:mode==='end'?[
   [10,19,es?'El bosque continúa. Puedes quedarte a escuchar.':'The forest continues. You can stay and listen.'],
   [.75,9,hasReturned?(es?'Ahora eres parte del paisaje que estabas mirando.':'You are part of the landscape you were looking at.'):(es?'Cuando salgas, la red seguirá tejiéndose.':'When you leave, the network will keep weaving.')]
@@ -1358,7 +1395,7 @@ renderer.setAnimationLoop((now,frame)=>{
    encounterMeasured=true;
    const ordered=frameIntervals.slice().sort((a,b)=>a-b);
    if(ordered.length)console.info('[Cosmo Fungi] Entrega de cuadros XR', {
-    revision:'autopoesis-bosque-r18.13', samples:ordered.length,
+    revision:'autopoesis-bosque-r18.14', samples:ordered.length,
     medianMs:ordered[Math.floor(ordered.length*.5)],
     p95Ms:ordered[Math.floor(ordered.length*.95)]
    });
