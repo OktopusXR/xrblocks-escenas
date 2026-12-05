@@ -112,7 +112,7 @@ canvas.webgl{touch-action:none}
   </div>
   <p id="status" role="status">Cargando la escena y el acceso a VR…</p>
   <div id="about" hidden>Una experiencia inmersiva de naturaleza especulativa, inspirada en la autopoiesis de Humberto Maturana y Francisco Varela. La autopoiesis describe cómo un sistema vivo produce y renueva los componentes que sostienen su propia organización. Aquí la red es una metáfora de esa capacidad. Tu gesto puede adelantar un pulso; la red sigue su propio ritmo.</div>
-  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">autopoesis-bosque-r18.15</span></p>
+  <p class="foot">META QUEST 3 · WEBXR · <span id="revision">autopoesis-bosque-r18.16</span></p>
  </div>
 </main>
 <nav id="previewControls" aria-label="Vista 360°" hidden>
@@ -129,9 +129,9 @@ const copy={
  en:{tagline:'Remembering that we belong to the universe.',enter:'ENTER THE EXPERIENCE',about:'ABOUT THE WORK',lab:'VR LAB',language:'Language',subtitles:'Subtitles',ready:'Ready for Meta Quest 3. Enter the VR vestibule.',unsupported:'Immersive VR is not available here. Open in Meta Quest Browser.',loading:'Preparing immersive experience…',aboutText:'An immersive experience of speculative nature, inspired by the autopoiesis of Humberto Maturana and Francisco Varela. Autopoiesis describes how a living system produces and renews the components that sustain its own organization. The network represents that capacity. Your gesture can bring the pulse forward; the network follows its own rhythm.',menuTitle:'COSMO FUNGI',menuSubtitle:'Remembering that we belong to the universe.',explore:'EXPLORE THE ENCOUNTER',languageVR:'LANGUAGE: ',subsVR:'SUBTITLES: ',exit:'EXIT VR',hint:'Approach the object with your hand · Select with a pinch or controller',encounter:'This world was already here.',encounter2:'Its existence does not depend on our gaze.',back:'BACK TO MENU'}
 };
 try{lang.value=sessionStorage.getItem('autoXR.language')||'es';subs.checked=sessionStorage.getItem('autoXR.subtitles')!=='false'}catch{}
-let mode='menu',session=null,vrReady=false,menuReady=false,menuRoot,menuButtons=[],renderer,camera,scene,backButton,handFactory;
+let mode='menu',session=null,vrReady=false,menuReady=false,menuRoot,menuButtons=[],renderer,camera,scene,backButton;
 const encounterDuration=24;
-const obsidianDuration=32;
+const obsidianDuration=60;
 const fungiDuration=104;
 const fungiStart=encounterDuration+obsidianDuration;
 const closingStart=fungiStart+fungiDuration;
@@ -425,7 +425,6 @@ const typefaceReady = Promise.allSettled([
  document.fonts.load('600 65px "DM Sans"')
 ]);
 typefaceReady.then(() => { if (menuReady) rebuildMenu(); });
-const {XRHandModelFactory}=await import('three/addons/webxr/XRHandModelFactory.js');
 scene=new THREE.Scene();
 camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.02,110);camera.position.set(0,0,0);camera.rotation.order='YXZ';
 try{
@@ -977,11 +976,56 @@ const focusDot=new THREE.Mesh(
 focusDot.visible=false;
 focusDot.renderOrder=6;
 scene.add(focusDot);
-handFactory=new XRHandModelFactory();
-for(let i=0;i<2;i++){
- const hand=renderer.xr.getHand(i);
- hand.add(handFactory.createHandModel(hand,'spheres'));
- scene.add(hand);
+const fingers=[
+ ['thumb-metacarpal','thumb-phalanx-proximal','thumb-phalanx-distal','thumb-tip'],
+ ...['index','middle','ring','pinky'].map(name=>['metacarpal','phalanx-proximal','phalanx-intermediate','phalanx-distal','tip'].map(joint=>`${name}-finger-${joint}`))
+];
+const jointNames=['wrist',...fingers.flat()];
+const handLinks=fingers.flatMap(finger=>finger.map((joint,i)=>[i===0?'wrist':finger[i-1],joint]));
+const handOrb=new THREE.SphereGeometry(1,8,6),jointTransform=new THREE.Object3D();
+function makeLivingHand(){
+ const joints=new THREE.InstancedMesh(handOrb,new THREE.MeshBasicMaterial({color:0xbdf9e9,transparent:true,opacity:.65,depthWrite:false}),jointNames.length);
+ const lines=new THREE.BufferGeometry();
+ const vertices=new THREE.Float32BufferAttribute(new Float32Array(handLinks.length*6),3);
+ lines.setAttribute('position',vertices);
+ const veins=new THREE.LineSegments(lines,new THREE.LineBasicMaterial({color:0x9eeadf,transparent:true,opacity:.66,depthWrite:false}));
+ joints.frustumCulled=veins.frustumCulled=false;
+ const root=new THREE.Group();
+ root.add(joints,veins);root.visible=false;scene.add(root);
+ return {root,joints,veins,lines,vertices};
+}
+const livingHands={left:makeLivingHand(),right:makeLivingHand()};
+function drawLivingHands(frame,reference,sources){
+ for(const [side,visual] of Object.entries(livingHands)){
+  const hand=frame&&reference&&sources.find(source=>source.handedness===side&&source.hand)?.hand;
+  visual.root.visible=Boolean(hand);
+  if(!hand)continue;
+  visual.joints.material.color.setHex(minerals[mineralIndex].light);
+  visual.veins.material.color.setHex(minerals[mineralIndex].light);
+  const poses=new Map();
+  let count=0;
+  for(const name of jointNames){
+   const space=hand.get(name),pose=space&&frame.getJointPose(space,reference);
+   if(!pose)continue;
+   const p=pose.transform.position;
+   poses.set(name,p);
+   jointTransform.position.set(p.x,p.y,p.z);
+   jointTransform.scale.setScalar(Math.max(.004,Math.min(.021,(pose.radius||.008)*.81)));
+   jointTransform.updateMatrix();
+   visual.joints.setMatrixAt(count++,jointTransform.matrix);
+  }
+  visual.joints.count=count;
+  visual.joints.instanceMatrix.needsUpdate=true;
+  let write=0;
+  for(const [a,b] of handLinks){
+   const start=poses.get(a),end=poses.get(b);
+   if(!start||!end)continue;
+   visual.vertices.setXYZ(write++,start.x,start.y,start.z);
+   visual.vertices.setXYZ(write++,end.x,end.y,end.z);
+  }
+  visual.vertices.needsUpdate=true;
+  visual.lines.setDrawRange(0,write);
+ }
 }
 
 let bloomStarted=-Infinity,bloomMixed=false,mrSeeded=false;
@@ -1160,14 +1204,17 @@ function fireFromRay(hit){
 function rayHit(){
  menuRoot.updateMatrixWorld(true);
  raycaster.set(pointerOrigin,pointerDirection);
- const targets=mixedReality?menuButtons:mode==='obsidian'&&obsidian.visible?[...menuButtons,obsidian]:mode==='fungi'?[...menuButtons,...interactionNodes]:menuButtons;
+ const targets=mixedReality?menuButtons:mode==='fungi'?[...menuButtons,...interactionNodes]:menuButtons;
  return raycaster.intersectObjects(targets,false)[0];
+}
+function acceptXRSource(source){
+ return mixedReality||mode!=='obsidian'||source?.handedness!=='left';
 }
 function webXRHit(frame,source,reference){
  return applyXRRay(frame,source,reference)?rayHit():undefined;
 }
 function onXRSelect(event){
- if(!menuReady||!menuPlaced)return;
+ if(!menuReady||!menuPlaced||!acceptXRSource(event.inputSource))return;
  if(!applyXRRay(event.frame,event.inputSource,renderer.xr.getReferenceSpace()))return;
  fireFromRay(rayHit());
 }
@@ -1244,37 +1291,55 @@ function addButton(action,label,x,y,width,height){
  menuRoot.add(mesh);
  menuButtons.push(mesh);
 }
-function addMineralConstellation(){
+const wristCenter=new THREE.Vector3(),wristHead=new THREE.Vector3(),wristOffset=new THREE.Vector3();
+const anchoredMenuPosition=new THREE.Vector3(),anchoredMenuRotation=new THREE.Quaternion();
+const wristBracelet=new THREE.Mesh(new THREE.TorusGeometry(.036,.004,8,32),
+ new THREE.MeshBasicMaterial({color:0xc5fae7,transparent:true,opacity:.87}));
+wristBracelet.visible=false;
+scene.add(wristBracelet);
+function positionWristMenu(frame,reference,sources,viewer){
+ const left=frame&&reference&&sources.find(source=>source.handedness==='left');
+ const wrist=left?.hand?.get('wrist');
+ const pose=wrist?frame.getJointPose(wrist,reference):left?.gripSpace?frame.getPose(left.gripSpace,reference):null;
+ const head=viewer.transform;
+ wristHead.set(head.position.x,head.position.y,head.position.z);
+ wristBracelet.visible=Boolean(pose);
+ if(pose){
+  const {position,orientation}=pose.transform;
+  wristCenter.set(position.x,position.y,position.z);
+  wristBracelet.position.copy(wristCenter);
+  wristBracelet.quaternion.set(orientation.x,orientation.y,orientation.z,orientation.w);
+  wristCenter.y+=.175;
+ }else{
+  wristOffset.set(-.23,-.22,-.56).applyQuaternion(orient.set(head.orientation.x,head.orientation.y,head.orientation.z,head.orientation.w));
+  wristCenter.copy(wristHead).add(wristOffset);
+ }
+ wristOffset.subVectors(wristCenter,wristHead);
+ if(wristOffset.length()<.34)wristCenter.copy(wristHead).add(wristOffset.setLength(.34));
+ menuRoot.position.copy(wristCenter);
+ menuRoot.lookAt(wristHead);
+ menuRoot.updateMatrixWorld(true);
+}
+function addWristMinerals(){
  const es=lang.value==='es';
- const links=[];
+ const panel=textPanel(' ',.46,.405,52,'#FFF8EF','#171F31');
+ panel.position.z=-.005;
+ panel.renderOrder=3;
+ menuRoot.add(panel);
+ addLine(es?'Cristales':'Crystals',0,.164,.22,.054,120,'#C9F4E8');
  minerals.forEach((mineral,index)=>{
-  const angle=(index+.5)*Math.PI/4;
-  const x=.72*Math.cos(angle),y=.06+.325*Math.sin(angle);
+  const x=index%2?.111:-.111,y=.113-Math.floor(index/2)*.049;
   const selected=index===mineralIndex;
-  const label=textPanel(mineral.name[es?0:1],.38,.105,96,'#FAF8F2',selected?'#38465A':null);
-  label.position.set(x,y,.028);
+  const label=textPanel(mineral.name[es?0:1],.205,.047,101,'#FAF8F2',selected?'#375761':'#273345');
+  label.position.set(x,y,.008);
   label.userData.action='chooseMineral';
   label.userData.mineral=index;
   label.renderOrder=5;
   menuRoot.add(label);
   menuButtons.push(label);
-  const stone=new THREE.Mesh(new THREE.OctahedronGeometry(selected?.038:.028),
-   new THREE.MeshBasicMaterial({color:mineral.light,depthWrite:false}));
-  stone.position.set(x,y+.083,.024);
-  stone.rotation.set(.27,angle,.32);
-  stone.renderOrder=4;
-  stone.userData.action='chooseMineral';
-  stone.userData.mineral=index;
-  menuRoot.add(stone);
-  menuButtons.push(stone);
-  links.push(new THREE.Vector3(x*.77,y*.77,0),new THREE.Vector3(x*.92,y*.92,0));
  });
- const connection=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(links),
-  new THREE.LineBasicMaterial({color:0xb6d6fa,transparent:true,opacity:.43,depthWrite:false}));
- menuRoot.add(connection);
- addLine(mineralName(),0,.14,.55,.13,103,'#FFF7EC');
- addLine(minerals[mineralIndex].process[es?0:1],0,.025,.5,.095,86,'#B9E7E0');
- addButton('advance',es?'Resonar':'Resonate',0,-.415,.47,.135);
+ addLine(minerals[mineralIndex].process[es?0:1],0,-.084,.21,.045,95,'#B9E7E0');
+ addButton('advance',es?'Resonar':'Resonate',0,-.144,.27,.056);
 }
 function rebuildMenu(){
  clearMenu();
@@ -1297,7 +1362,8 @@ function rebuildMenu(){
  }else{
   if(mode==='end')addLine(lang.value==='es'?'El mundo continúa':'The world continues',0,.20,1.10,.15,108,'#F0E0D2');
   if(mode==='obsidian'){
-   addMineralConstellation();
+   addWristMinerals();
+   return;
   }
   if(mode==='fungi'&&portalOffered&&!hasReturned)addButton('openPortal',lang.value==='es'?'Abrir portal a tu espacio':'Open a portal to your room',0,-.66,.95,.15);
   if(mode==='end'){
@@ -1417,9 +1483,9 @@ function updateSubtitles(viewer,elapsed){
   [7,14,es?'Antes de que llegaras, el bosque ya respiraba.':'Before you arrived, the forest was already breathing.'],
   [16,23,es?'Escucha. Una señal te llama desde la izquierda.':'Listen. A signal is calling from your left.',true]
  ]:mode==='obsidian'?[
-  [.35,6,es?'Gira a la izquierda hacia el cristal.':'Turn left toward the crystal.',true],
-  [6,15,es?'Apunta a una estrella y haz pinza o pulsa el gatillo.':'Point to a star and pinch or pull the trigger.',true],
-  [15,31.7,es?'Elige Resonar cuando quieras entrar en relación con la red.':'Choose Resonate when you want to meet the network.',true]
+  [.35,6,es?'Levanta la muñeca izquierda para ver los cristales.':'Raise your left wrist to see the crystals.',true],
+  [6,15,es?'Elige con pinza derecha o con el gatillo derecho.':'Choose with a right-hand pinch or the right trigger.',true],
+  [15,25,es?'Elige Resonar cuando quieras entrar en relación con la red.':'Choose Resonate when you want to meet the network.',true]
  ]:mode==='fungi'?[
   [.55,6,pulseByVisitor
    ?es?'Tu gesto se encontró con un pulso que ya venía.':'Your gesture met a pulse already on its way.'
@@ -1459,6 +1525,8 @@ function positionWorld(viewer){
  menuRoot.position.copy(pos).addScaledVector(horizontal,1.65);
  menuRoot.position.y=pos.y+.31;
  menuRoot.rotation.set(0,yaw,0);
+ anchoredMenuPosition.copy(menuRoot.position);
+ anchoredMenuRotation.copy(menuRoot.quaternion);
  forest.position.copy(pos);
  forest.rotation.set(0,yaw,0);
  forest.updateMatrixWorld(true);
@@ -1478,6 +1546,8 @@ renderer.xr.addEventListener('sessionend',()=>{
  activeBloom.visible=false;bloomStarted=-Infinity;
  subtitlePanel.visible=false;
  obsidianSign.visible=obsidianHalo.visible=false;
+ wristBracelet.visible=false;
+ for(const hand of Object.values(livingHands))hand.root.visible=false;
  session=null;menuReady=false;menuPlaced=false;pinchHeld=false;landing.hidden=false;document.body.classList.remove('invr');enter.disabled=false;enterMR.disabled=!mrSupported;mode='menu';
  if(returningForMR){returningForMR=false;setStatus(lang.value==='es'?'Pulsa Realidad mixta para continuar.':'Press Mixed Reality to continue.');enterMR.focus();}
 });
@@ -1496,7 +1566,7 @@ renderer.setAnimationLoop((now,frame)=>{
    encounterMeasured=true;
    const ordered=frameIntervals.slice().sort((a,b)=>a-b);
    if(ordered.length)console.info('[Cosmo Fungi] Entrega de cuadros XR', {
-    revision:'autopoesis-bosque-r18.15', samples:ordered.length,
+    revision:'autopoesis-bosque-r18.16', samples:ordered.length,
     medianMs:ordered[Math.floor(ordered.length*.5)],
     p95Ms:ordered[Math.floor(ordered.length*.95)]
    });
@@ -1533,7 +1603,7 @@ renderer.setAnimationLoop((now,frame)=>{
  menuRoot.visible=isVR&&menuPlaced;
  if(!isVR)focusDot.visible=false;
  if(isVR){
-  const reference=renderer.xr.getReferenceSpace(),sources=session?.inputSources||[];
+  const reference=renderer.xr.getReferenceSpace(),sources=Array.from(session?.inputSources||[]);
   const viewer=frame&&reference?frame.getViewerPose(reference):null;
   if(!menuPlaced && viewer){
     positionWorld(viewer);
@@ -1552,14 +1622,21 @@ renderer.setAnimationLoop((now,frame)=>{
     frameIntervals.length=0;
     rebuildMenu();
   }
+  drawLivingHands(frame,reference,sources);
+  if(!mixedReality&&mode==='obsidian'&&viewer)positionWristMenu(frame,reference,sources,viewer);
+  else{
+   wristBracelet.visible=false;
+   menuRoot.position.copy(anchoredMenuPosition);
+   menuRoot.quaternion.copy(anchoredMenuRotation);
+  }
   let pointedHit;
   for(const source of sources){
-   pointedHit ||= webXRHit(frame,source,reference);
+   if(acceptXRSource(source))pointedHit ||= webXRHit(frame,source,reference);
   }
   let anyPinching=false;
   if(frame&&reference){
    for(const source of sources){
-    if(!source.hand)continue;
+    if(!source.hand||!acceptXRSource(source))continue;
     const tip=source.hand.get('index-finger-tip');
     const thumb=source.hand.get('thumb-tip');
     const distal=source.hand.get('index-finger-phalanx-distal');
